@@ -1,0 +1,26 @@
+# Python / uv
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.ruff_cache/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Data and experiment outputs (large; keep out of git)
+data/raw/*
+data/frames/*
+outputs/*
+!**/.gitkeep
+
+# Ablation split lists are small and should be versioned
+!data/splits/*.txt
+
+# LaTeX build
+report/*.aux
+report/*.log
+report/*.out
+report/*.bbl
+report/*.blg
+report/*.synctex.gz
+report/*.pdf

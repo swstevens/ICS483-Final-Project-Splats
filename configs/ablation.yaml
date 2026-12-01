@@ -1,0 +1,6 @@
+fractions: [1.0, 0.5, 0.1]
+test_every: 8           # every 8th frame held out, never used for training
+subsample: uniform      # uniform stride | random
+seed: 0
+frontends: [sift, superpoint_lightglue]
+trainers: [gsplat]      # add splatfacto once the nerfstudio env is set up

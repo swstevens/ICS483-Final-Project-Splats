@@ -1,0 +1,8 @@
+# Control / sanity-check scene (Mip-NeRF 360). Swap for another 360 scene if preferred.
+name: mipnerf360_garden
+source: data/raw/mipnerf360/garden/images
+type: benchmark
+difficulty: control
+notes:
+  url: https://jonbarron.info/mipnerf360/
+extract: null   # already frames

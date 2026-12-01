@@ -1,0 +1,15 @@
+# Learned front end: SuperPoint + LightGlue (via hloc); mapper settings shared with sift.yaml
+name: superpoint_lightglue
+feature:
+  hloc_conf: superpoint_max   # hloc.extract_features.confs key
+  max_keypoints: 4096
+  resize_max: 1600
+matching:
+  hloc_conf: superpoint+lightglue
+  pairs: sequential           # same pair strategy as SIFT for a fair comparison
+  overlap: 10
+mapper:
+  ba_refine_focal_length: true
+  ba_refine_principal_point: false
+camera_model: OPENCV
+single_camera: true

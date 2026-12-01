@@ -1,0 +1,13 @@
+# Copy to <scene_name>.yaml for each capture.
+name: CHANGE_ME
+source: data/raw/CHANGE_ME/   # video file or folder of photos
+type: casual                  # casual | benchmark
+difficulty: easy              # easy | medium | hard
+notes:
+  object: ""
+  location: ""                # indoor / outdoor, lighting
+  materials: ""               # e.g. reflective, textureless, transparent
+  device: ""                  # phone model, lens, resolution
+extract:
+  fps: 2.0
+  max_side: 1600

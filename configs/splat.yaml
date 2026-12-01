@@ -1,0 +1,13 @@
+# Fixed across ALL runs so differences come from the SfM front end only.
+seed: 42
+iterations: 30000
+sh_degree: 3
+data_factor: 4          # image downscale for training (Mip-NeRF 360 convention for outdoor)
+densify:
+  start_iter: 500
+  stop_iter: 15000
+  every: 100
+  grad_threshold: 0.0002
+eval:
+  lpips_net: vgg
+  save_renders: true

@@ -1,0 +1,17 @@
+# Classical front end: SIFT + COLMAP
+name: sift
+feature:
+  max_num_features: 8192
+  max_image_size: 1600
+  domain_size_pooling: false
+matching:
+  strategy: sequential   # sequential suits video captures; exhaustive for small/unordered sets
+  overlap: 10
+  loop_detection: false
+  ratio_test: 0.8
+  cross_check: true
+mapper:
+  ba_refine_focal_length: true
+  ba_refine_principal_point: false
+camera_model: OPENCV     # phone lenses: model radial + tangential distortion
+single_camera: true
