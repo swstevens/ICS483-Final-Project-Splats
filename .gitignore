@@ -24,3 +24,6 @@ report/*.bbl
 report/*.blg
 report/*.synctex.gz
 report/*.pdf
+
+# Upstream reference repos (cloned, not vendored)
+third_party/
