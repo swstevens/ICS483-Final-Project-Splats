@@ -59,6 +59,9 @@ class Config:
     result_dir: str = "results/garden"
     # Every N images there is a test image
     test_every: int = 8
+    # train and test filepaths
+    train_list: Optional[str] = None
+    test_list: Optional[str] = None
     # Random crop size for training  (experimental)
     patch_size: Optional[int] = None
     # A global scaler that applies to the scene size related parameters
@@ -337,13 +340,28 @@ class Runner:
             normalize=cfg.normalize_world_space,
             test_every=cfg.test_every,
         )
+        
+        def read_name_list(path):
+            if not path:
+                return None
+            with open(path) as f:
+                return [line.strip() for line in f if line.strip()]
+            
+        train_names = read_name_list(cfg.train_list)
+        test_names = read_name_list(cfg.test_list)
+        
+        if train_names is not None and test_names is not None:
+            overlap = set(train_names) & set(test_names)
+            assert not overlap, f"Unexpected overlap: {sorted(overlap)}"
+        
         self.trainset = Dataset(
             self.parser,
             split="train",
             patch_size=cfg.patch_size,
             load_depths=cfg.depth_loss,
+            image_names=train_names
         )
-        self.valset = Dataset(self.parser, split="val")
+        self.valset = Dataset(self.parser, split="val", image_names=test_names)
         self.scene_scale = self.parser.scene_scale * 1.1 * cfg.global_scale
         print("Scene scale:", self.scene_scale)
 

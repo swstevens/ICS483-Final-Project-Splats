@@ -1,14 +1,25 @@
 {
 	"name": "splatbench",
-	"image": "mcr.microsoft.com/devcontainers/base:resolute",
+	// NVIDIA's official CUDA dev image: nvcc 12.4 (matches torch cu124) + gcc 11, so CUDA
+	// extensions (fused-ssim, gsplat from source if ever needed) compile in the container.
+	"image": "docker.io/nvidia/cuda:12.4.1-devel-ubuntu22.04",
+	"features": {
+		// Adds the non-root `vscode` user, sudo, curl and git the mcr base images ship with.
+		"ghcr.io/devcontainers/features/common-utils:2": { "username": "vscode" }
+	},
+	"remoteUser": "vscode",
 	"runArgs": ["--device", "nvidia.com/gpu=all", "--security-opt=label=disable"],
 
-	// The uv cache is on a different filesystem from /workspaces, so uv can't hard-link; copy quietly instead.
-	"containerEnv": { "UV_LINK_MODE": "copy" },
+	"containerEnv": {
+		// The uv cache is on a different filesystem from /workspaces, so uv can't hard-link; copy quietly instead.
+		"UV_LINK_MODE": "copy",
+		// GPU architectures to compile CUDA extensions for: RTX 2070 Super (7.5), RTX 3070 (8.6).
+		"TORCH_CUDA_ARCH_LIST": "7.5;8.6"
+	},
 
-	// Official installer from Astral (https://docs.astral.sh/uv/getting-started/installation/).
-	// Then build .venv: Python 3.11 (from .python-version), base deps and the dev group.
-	"postCreateCommand": "curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uv sync",
+	// ffmpeg for frame extraction; uv from Astral's official installer
+	// (https://docs.astral.sh/uv/getting-started/installation/), then the full training env.
+	"postCreateCommand": "sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg git && curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uv sync --extra splat --extra metrics",
 
 	"customizations": {
 		"vscode": {

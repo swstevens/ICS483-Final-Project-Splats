@@ -353,7 +353,7 @@ class Dataset:
         self.load_depths = load_depths
         self.image_names = image_names
         positions = []
-        missing = []
+        self.missing = []
         indices = np.arange(len(self.parser.image_names))
         name_to_pos = {name: i for i, name in enumerate(self.parser.image_names)}
         if self.image_names is not None:

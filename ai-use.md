@@ -329,3 +329,67 @@ Plus: add a `# SPLATBENCH:` comment.
 **How I checked it:** Claude ran my code. Output shown in the session.
 
 **Outcome:** I'm fixing it.
+
+## [2026-12-05 —]
+
+**Context:** Step 3, part C finished; starting part C2 (wiring into simple_trainer).
+
+**Prompt/request:** Several clarifying questions (`enumerate`, why `sorted` + `np.array`), a request for clearer instructions, then "what's next".
+
+**What Claude did:**
+- Traced my loop vs the correct one in a table using the toy example.
+- Explained why the album (`parser.image_names`) is what gets enumerated.
+- Explained `sorted` (order, returns a list) vs `np.array(dtype=np.int64)` (type consistency with the modulo branch; the empty case). Searched for uses of `.indices` (only `__len__`/`__getitem__`).
+- Gave exact line-by-line edit instructions for my draft.
+- Verified my final version on garden: val indices equal the modulo rule (24, int64) and train equal (161). Found that `missing` was a local variable, so the record is lost (AttributeError); told me to use `self.missing` and add a log line.
+- Gave instructions (no code) for wiring: two `Optional[str]` Config fields (tyro makes them CLI flags), a file-reading helper that strips blank lines, a train/test overlap assert in `Runner.__init__`, and passing `image_names` to both Datasets. Testing waits on step D (fused_ssim import).
+
+**How I checked it:** Claude ran my Dataset against the modulo rule. Output shown in the session.
+
+**Outcome:** Dataset part working, pending the `self.missing` fix. I'm writing the wiring next.
+
+## [2026-12-05 —]
+
+**Context:** Step 3, parts C2 (Runner wiring) and D (SSIM): how to run the trainer.
+
+**Prompt/request:** Questions about the file path for `train_list`/`test_list`, a request for more detail on reading the list files, and how to run it.
+
+**What Claude did:**
+- Explained the path fields: `str`, default None, passed as CLI flags, files planned at `data/splits/<scene>/*.txt`.
+- Explained the reader helper in detail: handle None, `open`, `strip()`, skip blank lines, an overlap assert only when both lists are given.
+- Reviewed my wiring. The overlap assert and the `image_names=` arguments are good, but my `read_name_list` reads a directory listing, while the split format is a one-name-per-line text file. Recommended text files (small, versioned, no image copies). Reminded me that `self.missing` is still local.
+- Explained how to run: the trainer can't import until fused_ssim is replaced. Gave a 200-step smoke-test command, explaining each flag.
+- Generated stand-in split files (every 8th sorted garden frame; 24 test, 161 train) in Claude's scratchpad, outside the repo.
+- For step D, explained what fused_ssim computes (11×11 Gaussian, σ=1.5, valid padding) and suggested `torchmetrics.functional.structural_similarity_index_measure` (already a dependency, same defaults, differentiable) as the replacement. Described the edits; I write them.
+
+**How I checked it:** Claude read my simple_trainer.py edits and confirmed the stand-in files have 24/161 lines. The torchmetrics equivalence is from its documented defaults and isn't checked numerically yet.
+
+**Outcome:** I'm fixing `read_name_list` and `self.missing`, then doing step D.
+
+## [2026-12-05 —]
+
+**Context:** Step 3, part C2: split file format.
+
+**Prompt/request:** Why is the split a text file? Then: I'll change my `read_name_list` (which read a directory) to the text-file format.
+
+**What Claude did:** Explained the reasons for text files: images must stay in one folder for SfM/Parser, nested subsets would duplicate images, text is versionable, pycolmap/Dataset already take name lists, easy to check. Claude first misread my reply as keeping the directory version and briefly switched the scratch stand-ins to symlink folders, then corrected this and restored the stand-in text files (24 test / 161 train).
+
+**How I checked it:** Claude confirmed the stand-in file line counts.
+
+**Outcome:** Keeping text files as planned; I'm rewriting `read_name_list` myself. Next: `self.missing` fix and step D.
+
+## [2026-12-05 —]
+
+**Context:** Environment: making the dev container able to compile CUDA extensions.
+
+**Prompt/request:** Stop swapping out compiled packages. Set the container up so compiled code (fused-ssim) builds, because training without it would be too slow.
+
+**What Claude did:** Acknowledged it had misread my earlier "don't want to build packages" as "avoid compiled code". Found the current base image (Ubuntu 26.04) has gcc 15, which CUDA 12.4's nvcc doesn't support. Edited config (with my go-ahead):
+- `devcontainer.json`: base image → `docker.io/nvidia/cuda:12.4.1-devel-ubuntu22.04` (nvcc 12.4 matching torch cu124, gcc 11); `common-utils` feature for the `vscode` user; `TORCH_CUDA_ARCH_LIST=7.5;8.6`; postCreate installs ffmpeg and git, uv, and runs `uv sync --extra splat --extra metrics`.
+- `pyproject.toml`: added `fused-ssim` from git at the commit pinned in gsplat v1.5.3's `examples/requirements.txt`; uv `extra-build-dependencies` (build against the env's torch, `match-runtime`); `dependency-metadata` so `uv lock` works without CUDA.
+
+The SSIM swap to torchmetrics is dropped; simple_trainer keeps `fused_ssim` unchanged.
+
+**How I checked it:** `uv lock` resolves (275 packages, fused-ssim added). Read fused-ssim's setup.py (imports torch, auto-detects GPU arch). Confirmed the image tag exists on Docker Hub. The compile itself can only be tested after I rebuild the container.
+
+**Outcome:** Pending container rebuild.

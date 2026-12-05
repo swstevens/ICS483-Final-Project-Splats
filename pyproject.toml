@@ -38,6 +38,9 @@ splat = [
     "tensorboard",
     "tensorly",
     "splines",
+    # Fast CUDA SSIM used in simple_trainer's loss; pinned to the commit gsplat v1.5.3's
+    # examples/requirements.txt uses. Compiled with nvcc on install (needs the CUDA dev container).
+    "fused-ssim @ git+https://github.com/rahul-goel/fused-ssim@328dc9836f513d00c4b5bc38fe30478b4435cbb5",
 ]
 # Image-quality metrics (PSNR / SSIM / LPIPS).
 metrics = [
@@ -67,6 +70,17 @@ constraint-dependencies = ["torch>=2.4,<2.5"]
 conflicts = [
     [{ extra = "splat" }, { extra = "nerfstudio" }],
 ]
+
+# fused-ssim's setup.py imports torch, so build it against the same torch the env uses.
+[tool.uv.extra-build-dependencies]
+fused-ssim = [{ requirement = "torch", match-runtime = true }]
+
+# fused-ssim's metadata can only be read by building it (needs nvcc); declaring it lets
+# `uv lock` run anywhere. It has no runtime dependencies and no version in setup.py.
+[[tool.uv.dependency-metadata]]
+name = "fused-ssim"
+version = "0.0.0"
+requires-dist = []
 
 # CUDA 12.4 wheels for torch (RTX 3070 / RTX 2070 Super). Swap to cpu or cu118 if needed.
 [[tool.uv.index]]

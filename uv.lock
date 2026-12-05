@@ -24,6 +24,10 @@ conflicts = [[
 [manifest]
 constraints = [{ name = "torch", specifier = ">=2.4,<2.5", index = "https://download.pytorch.org/whl/cu124" }]
 
+[[manifest.dependency-metadata]]
+name = "fused-ssim"
+version = "0.0.0"
+
 [[package]]
 name = "absl-py"
 version = "2.5.1"
@@ -298,6 +302,7 @@ nerfstudio = [
     { name = "nerfstudio" },
 ]
 splat = [
+    { name = "fused-ssim" },
     { name = "gsplat", version = "1.5.3+pt24cu124", source = { registry = "https://docs.gsplat.studio/whl/pt24cu124" } },
     { name = "imageio", extra = ["ffmpeg"], marker = "extra == 'extra-18-casual-splat-bench-splat'" },
     { name = "nerfview" },
@@ -321,6 +326,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "fused-ssim", marker = "extra == 'splat'", git = "https://github.com/rahul-goel/fused-ssim?rev=328dc9836f513d00c4b5bc38fe30478b4435cbb5" },
     { name = "gsplat", marker = "extra == 'splat'", specifier = "==1.5.3", index = "https://docs.gsplat.studio/whl/pt24cu124" },
     { name = "hloc", marker = "extra == 'learned'", git = "https://github.com/cvg/Hierarchical-Localization.git" },
     { name = "imageio", extras = ["ffmpeg"], marker = "extra == 'splat'" },
@@ -851,6 +857,11 @@ sdist = { url = "https://files.pythonhosted.org/packages/77/cd/9be253869fc42e764
 wheels = [
     { url = "https://files.pythonhosted.org/packages/6c/c0/a98505f18594f1bce828bb159cec0fcf9860562f1a2c85913409fc8f3d9e/fsspec-2026.9.0-py3-none-any.whl", hash = "sha256:8dd6e646e99ea382bd85f97a45e6b526a442d79423a7dc673f1e2756d05fcb5f", size = 221738, upload-time = "2026-09-18T17:50:41.341Z" },
 ]
+
+[[package]]
+name = "fused-ssim"
+version = "0.0.0"
+source = { git = "https://github.com/rahul-goel/fused-ssim?rev=328dc9836f513d00c4b5bc38fe30478b4435cbb5#328dc9836f513d00c4b5bc38fe30478b4435cbb5" }
 
 [[package]]
 name = "gdown"
