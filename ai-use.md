@@ -209,3 +209,123 @@ The gsplat render first failed again on `import setuptools`. Claude traced it: `
 **How I checked it:** Claude ran the commands; output is shown in the session.
 
 **Outcome:** Environment working for SfM (pycolmap), OpenCV, torch CUDA, and gsplat rendering.
+
+## [2026-12-05 —]
+
+**Context:** Step 3 (splat training): planning how to port gsplat's `simple_trainer.py`.
+
+**Prompt/request:** Start porting the training functions.
+
+**What Claude did:**
+- Read gsplat v1.5.3 `examples/` (vendored in `third_party/gsplat`). Found two blockers to running it as-is: `datasets/colmap.py` uses `SceneManager` from the rmbrualla pycolmap fork (same import name as official pycolmap), and `simple_trainer.py` imports `fused_ssim` (a CUDA package that must be compiled from git; not on PyPI).
+- Checked gsplat `main` (v1.6.0, unreleased; needs torch 2.9, so it can't be used directly). Its `colmap.py` already uses the official `pycolmap.Reconstruction` (commit d5e65e1).
+- Proposed a 5-step plan: (A) copy examples into `src/splatbench/splat/gsplat_examples/` and add the pure-Python deps; (B) port Parser to official pycolmap; (C) filename-list split in `Dataset`; (D) replace fused_ssim with the 3DGS PyTorch SSIM; (E) `train_gsplat()` builds the CLI command from `splat.yaml`. Every edit marked `# SPLATBENCH:` so a diff against third_party shows the changes.
+- Showed code in chat (not written to files) for A (`cp` command + dependency list from gsplat's requirements.txt) and B (Parser loading + points block, cited to gsplat main d5e65e1).
+- Suggested sanity checks: 185 images and 138766 points, K/4 values, and a point-projection check of the pose convention.
+
+**How I checked it:** Claude verified the pycolmap 4.2.1 API on garden `sparse/0`: `cam_from_world()` is a method returning 3x4; PINHOLE params; `calibration_matrix()`; 185 registered images; 138766 points; track elements. I haven't run the ported code yet.
+
+**Outcome:** Pending: I write A and B.
+
+## [2026-12-05 —]
+
+**Context:** Step 3, part B: checking my Parser port to the official pycolmap.
+
+**Prompt/request:** What "run the checks" meant.
+
+**What Claude did:** Explained that it meant executing a small Python test against my edited Parser. Claude then wrote and ran a scratch check script outside the repo (`check_parser.py` in its scratchpad) on garden at factor 4. Results:
+- 185 images, (138766, 3) points (both asserts pass), 1 camera.
+- K fx ≈ 962, image size (1297, 840).
+- Pose-convention check: 87% of points are in front of camera 0, and 62% of those project inside the image.
+
+Also noted that the first Parser load wrote the one-time downscaled cache `images_4_png/` (≈1.5 min).
+
+**How I checked it:** Ran it; output shown in the session.
+
+**Outcome:** My Parser port (steps A and B) works. Next: step C (filename split).
+
+## [2026-12-05 —]
+
+**Context:** Step 3: reviewing the copied gsplat examples, ruff errors, and starting step C (filename split).
+
+**Prompt/request:** Give me more challenge: explain why the code works before I implement. Go over the imported example files, explain the ruff errors, then move on to dataset creation.
+
+**What Claude did:**
+- Explained which of the 14 copied example files `simple_trainer.py` actually uses and what each does.
+- Ran ruff: 107 errors in the copied code, all style (UP045, I001, F401…). Recommended excluding the folder with ruff's `extend-exclude` rather than fixing them, so the diff against upstream stays clean. Pointed me to the docs instead of writing the line.
+- Noted the 3 B905 errors in the old whale-boat `splits.py`.
+- For step C, explained how `Parser` sorting and `Dataset` modulo indexing work and why a name-based split is needed (modulo over registered images shifts when SfM drops frames). Gave design questions: unregistered names, overlap, ordering, test-view points in initialisation. Gave a signature skeleton (no body) and the checks it must pass.
+
+**How I checked it:** Claude ran `ruff check` for the error counts; file roles come from reading simple_trainer.py's imports.
+
+**Outcome:** I'm writing step C myself. Claude saved a memory that I prefer explanation-first with less ready-made code.
+
+## [2026-12-05 —]
+
+**Context:** Step 3, part C: name-based train/test split in gsplat's `Dataset`, and why `ruff` isn't found in my terminal.
+
+**Prompt/request:** Why does my terminal say ruff can't be found; then move on to the dataset loading changes.
+
+**What Claude did:**
+- Ruff: explained that ruff is installed in `.venv` (dev group) but my terminal hadn't activated the venv. Fixes: `uv run ruff`, `source .venv/bin/activate`, or a new VS Code terminal. Editor marks come from the ruff extension's own copy of ruff.
+- Step C: in line with my explain-first request, gave a decision table with reasoning (skip and record unregistered names; assert on overlap/duplicates; keep indices sorted for eval render numbering) and building blocks (name→index dict, integer dtype for an empty array, keep the upstream `None` branch, tyro turns Config fields into CLI flags). Pointed to exact lines in `Dataset.__init__`, `Config`, `Runner.__init__`. Gave a check snippet: the name-based split must equal the modulo split on garden, and a bogus name must be skipped and recorded. No implementation code given.
+
+**How I checked it:** Claude confirmed in my copy that `Dataset` is unchanged (lines 351–357) and that ruff is at `.venv/bin/ruff`.
+
+**Outcome:** I'm writing part C myself.
+
+## [2026-12-05 —]
+
+**Context:** Step 3, part C: `Dataset.__init__` name-based split.
+
+**Prompt/request:** I didn't understand the explanation of the `__init__` changes.
+
+**What Claude did:** Re-explained with a 6-image toy example:
+- The current code stores positions (`indices`), not names, using the modulo rule.
+- The new version should map names from the split file to positions.
+- Why: if SfM drops an image, positions shift and the modulo rule silently changes the test set; lookup by name doesn't.
+- Unregistered names are skipped and recorded.
+
+Gave a 4-step plain-English outline and the hint of a name→position dict built with `enumerate`. No code beyond quoting the existing lines.
+
+**How I checked it:** Worked the toy example by hand (modulo gives a, e after dropping b; name lookup keeps a, d).
+
+**Outcome:** I'm writing it myself.
+
+## [2026-12-05 —]
+
+**Context:** Step 3, part C: review of my first draft of the name-based `Dataset.__init__`.
+
+**Prompt/request:** "So something like that?" (asked Claude to check my draft).
+
+**What Claude did:** Reviewed my draft (no code written to files). The overall structure was right. Issues found:
+1. The map should be built from `parser.image_names` before the loop as name→position (my draft had `self.image_map[] = name`, a syntax error, and never captured positions).
+2. `self.image_names` is never assigned (AttributeError), and the parameter name had a typo (`iamges_names`).
+3. Type hint should be `Optional[List[str]]`, not `dict[list]`.
+4. Dicts have no `.sort()` and `list.sort()` returns None; use `sorted` + `np.array` with an int dtype.
+5. `missing` should be a list.
+6. Use `is not None` instead of truthiness.
+7. Add a duplicate-name assert (train/test overlap belongs in Runner).
+
+Plus: add a `# SPLATBENCH:` comment.
+
+**How I checked it:** Claude read my diff against upstream; not run yet.
+
+**Outcome:** I'm revising it.
+
+## [2026-12-05 —]
+
+**Context:** Step 3, part C: second review of my `Dataset.__init__`, plus explanations of `enumerate` and of Parser vs Dataset names.
+
+**Prompt/request:** How `enumerate` works; why `image_names` and `parser.image_names` are separate; review my revised code.
+
+**What Claude did:**
+- Explained `enumerate` and dict comprehensions with a generic list example.
+- Explained that one Parser (all registered images from one SfM run, which must share a coordinate system) is shared by the train and val Datasets, each of which selects its subset by name.
+- Ran my revised code against the modulo rule on garden: indices `[0 1 2 3 4 5]` (object dtype) vs expected `[0 8 16 …]`, so not equal. My val frame 1 was DSC07957 instead of DSC07964.
+- Diagnosed the cause: I enumerated the requested list (position in the test list) instead of building a name→position map from `parser.image_names`, which silently selects the first 24 images.
+- Also flagged `dtype=dict`→int, the type hint, and the missing duplicate assert.
+
+**How I checked it:** Claude ran my code. Output shown in the session.
+
+**Outcome:** I'm fixing it.

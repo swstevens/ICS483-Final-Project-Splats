@@ -30,6 +30,14 @@ splat = [
     # gsplat/cuda/_backend.py imports torch.utils.cpp_extension (needs setuptools) even when
     # it then loads the prebuilt csrc.so, so this is required at runtime.
     "setuptools",
+    "tyro>=0.8.8",
+    "viser",
+    "nerfview @ git+https://github.com/nerfstudio-project/nerfview@4538024fe0d15fd1a0e4d760f3695fc44ca72787",
+    "imageio[ffmpeg]",
+    "scikit-learn",
+    "tensorboard",
+    "tensorly",
+    "splines",
 ]
 # Image-quality metrics (PSNR / SSIM / LPIPS).
 metrics = [
