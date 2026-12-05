@@ -137,3 +137,75 @@
 **How I checked it:** I ran the Podman test myself: `GPU 0: NVIDIA GeForce RTX 3070`.
 
 **Outcome:** Pending rebuild.
+
+## [2026-12-05 —]
+
+**Context:** Environment setup: checking the rebuilt dev container.
+
+**Prompt/request:** Run the basic checks to make sure the container works.
+
+**What Claude did:** Ran checks in the container: `nvidia-smi` shows the RTX 3070, `.venv` Python 3.11.18, pycolmap 4.2.1 imports, `pytest` gives 2 passed. Found that `import cv2` fails (`libxcb.so.1` missing, because `opencv-python` is the GUI build) and suggested switching to `opencv-python-headless` or apt-installing the X11 libraries. Started `uv sync --extra splat --extra metrics` to install torch and gsplat. Explained that the CUDA torch install is about 5–7 GB (torch wheel plus NVIDIA libraries), and doubled in `.venv` because of `UV_LINK_MODE=copy`.
+
+**How I checked it:** Claude ran the commands; output is shown in the session.
+
+**Outcome:** Pending: cv2 fix choice, then torch CUDA and gsplat checks.
+
+## [2026-12-05 —]
+
+**Context:** Environment setup: torch and gsplat checks after installing the `splat` and `metrics` extras.
+
+**Prompt/request:** (Continuation) Finish the basic checks.
+
+**What Claude did:** Checked that torch 2.6.0+cu124 sees the RTX 3070 and runs a CUDA matmul. Ran a minimal `gsplat.rasterization` render (scratch script outside the repo, written against the gsplat 1.5.x API). It failed: gsplat from PyPI compiles its CUDA kernels on first use, and the container has no `setuptools` and no `nvcc`. Checked gsplat's official prebuilt-wheel index (docs.gsplat.studio/whl, from gsplat's docs/INSTALL_WIN.md). For 1.5.3 the Linux wheels exist only for Python 3.10 with torch ≤ 2.4 (e.g. `pt24cu124`), and there are none for Python 3.11 or torch 2.6. Laid out two options: drop to Python 3.10 + torch 2.4 and use the prebuilt wheel, or add the CUDA 12.4 toolkit to the container and let gsplat compile.
+
+**How I checked it:** Claude ran the commands; error trace and wheel listing shown in the session.
+
+**Outcome:** Pending my decision.
+
+## [2026-12-05 —]
+
+**Context:** Environment setup: fixing the OpenCV `libxcb.so.1` import error.
+
+**Prompt/request:** `apt-get install libxcb1 libgl1 libglib2.0-0` failed with "Unable to locate package".
+
+**What Claude did:** Explained the cause: the dev container base image ships with empty apt package lists, so `apt-get update` has to run before `apt-get install`. Gave the fixed command, and a `postCreateCommand` addition (shown in chat) so the fix survives a rebuild.
+
+**How I checked it:** Claude checked that `/var/lib/apt/lists` in the container is empty.
+
+**Outcome:** Pending.
+
+## [2026-12-05 —]
+
+**Context:** Environment setup: switching to dependencies that need no compiling.
+
+**Prompt/request:** Switch to headless OpenCV; I don't want to spend time building packages just to work on this machine.
+
+**What Claude did:** Edited config files (with my approval):
+- `pyproject.toml`: `opencv-python` → `opencv-python-headless`.
+- `requires-python` → `>=3.10,<3.11` and `.python-version` → 3.10.
+- `splat` extra pinned to `torch>=2.4,<2.5` and `gsplat==1.5.3`.
+- Added a uv `constraint-dependencies` entry that keeps torch on 2.4.
+- Added gsplat's official prebuilt-wheel index (`https://docs.gsplat.studio/whl/pt24cu124`, cited in a comment from gsplat's docs/INSTALL_WIN.md) as an explicit uv source for gsplat.
+
+Reason: gsplat 1.5.3 prebuilt Linux wheels exist only for cp310 + torch ≤ 2.4. Re-ran `uv lock` and `uv sync --extra splat --extra metrics`.
+
+**How I checked it:** Claude reviewed `git diff`. The lock/sync result and the test render are recorded in the next entry.
+
+**Outcome:** Applied. Config edits, not project code.
+
+## [2026-12-05 —]
+
+**Context:** Environment setup: checks after rebuilding on Python 3.10 + torch 2.4.
+
+**Prompt/request:** (Continuation) Re-run the checks after the rebuild.
+
+**What Claude did:** Ran the checks:
+- Python 3.10.22, cv2 4.10.0 (headless) imports, pycolmap 4.2.1.
+- torch 2.4.1+cu124 sees the RTX 3070; gsplat 1.5.3+pt24cu124.
+- `pytest`: 2 passed.
+
+The gsplat render first failed again on `import setuptools`. Claude traced it: `gsplat/cuda/_backend.py` imports `torch.utils.cpp_extension` at the top of the module, which imports setuptools, even though it then loads the prebuilt `csrc.so` (line 166). Claude added `setuptools` to the `splat` extra in `pyproject.toml`, with a comment explaining why. After that, the test render ran with no compiling: output shape (1, 128, 128, 3), mean alpha 0.084 (nonzero, so the Gaussians are visible).
+
+**How I checked it:** Claude ran the commands; output is shown in the session.
+
+**Outcome:** Environment working for SfM (pycolmap), OpenCV, torch CUDA, and gsplat rendering.

@@ -3,11 +3,11 @@ name = "casual-splat-bench"
 version = "0.1.0"
 description = "Classical (SIFT + COLMAP) vs. learned (SuperPoint + LightGlue) SfM front ends for Gaussian Splatting from casual captures."
 readme = "README.md"
-requires-python = ">=3.10,<3.13"
+requires-python = ">=3.10,<3.11"  # gsplat prebuilt wheels are cp310 only
 authors = [{ name = "Shea Stevens" }]
 dependencies = [
     "numpy>=1.26",
-    "opencv-python>=4.9",
+    "opencv-python-headless>=4.9",  # no GUI libs needed in the container
     "pycolmap>=3.10",
     "pyyaml>=6.0",
     "tqdm>=4.66",
@@ -25,8 +25,11 @@ learned = [
 ]
 # Splat training with the gsplat library directly.
 splat = [
-    "torch>=2.1",
-    "gsplat>=1.4",
+    "torch>=2.4,<2.5",
+    "gsplat==1.5.3",
+    # gsplat/cuda/_backend.py imports torch.utils.cpp_extension (needs setuptools) even when
+    # it then loads the prebuilt csrc.so, so this is required at runtime.
+    "setuptools",
 ]
 # Image-quality metrics (PSNR / SSIM / LPIPS).
 metrics = [
@@ -51,6 +54,8 @@ dev = [
 ]
 
 [tool.uv]
+# Keep torch on 2.4 everywhere so it matches the prebuilt gsplat wheel.
+constraint-dependencies = ["torch>=2.4,<2.5"]
 conflicts = [
     [{ extra = "splat" }, { extra = "nerfstudio" }],
 ]
@@ -61,8 +66,16 @@ name = "pytorch-cu124"
 url = "https://download.pytorch.org/whl/cu124"
 explicit = true
 
+# Prebuilt gsplat wheels (no CUDA compile), official index from gsplat's docs/INSTALL_WIN.md.
+# pt24cu124 = torch 2.4 + CUDA 12.4; only cp310 wheels exist, hence Python 3.10.
+[[tool.uv.index]]
+name = "gsplat-pt24cu124"
+url = "https://docs.gsplat.studio/whl/pt24cu124"
+explicit = true
+
 [tool.uv.sources]
 torch = { index = "pytorch-cu124" }
+gsplat = { index = "gsplat-pt24cu124" }
 
 [build-system]
 requires = ["hatchling"]
