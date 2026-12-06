@@ -529,3 +529,87 @@ The SSIM swap to torchmetrics is dropped; simple_trainer keeps `fused_ssim` unch
 **How I checked it:** Read the stats JSON files. The visual checklist is general 3DGS knowledge; I did not look at the renders.
 
 **Outcome:** Pending.
+
+## [2026-12-06 20:40]
+
+**Context:** Planning after the gsplat training stage (phase 3) worked on garden.
+
+**Prompt/request:** Can we work backwards from phase 3 to phases 1 and 2?
+
+**What Claude did:** Design discussion, no code. Pointed out that the garden runs used the COLMAP poses that come with Mip-NeRF 360, so phase 2 was skipped, not checked. Defined the phase 2 → 3 contract as a COLMAP sparse model plus images, with every test image registered in the same frame. Flagged the open test-pose decision (`eval/test_poses.py`) as blocking, because SfM on a training subset leaves test views without poses, and laid out the options. Suggested an order: SIFT SfM on garden first, using the dataset's own poses as a reference to check against; then SuperPoint+LightGlue; phone-capture frame extraction (phase 1) last.
+
+**How I checked it:** Read the README pipeline, `sfm/base.py`, `eval/test_poses.py`, `configs/ablation.yaml` and the garden data layout.
+
+**Outcome:** Pending my decision on test poses.
+
+## [2026-12-06 20:50]
+
+**Context:** Follow-up on the test-pose decision.
+
+**Prompt/request:** What are test poses? Option 3 is probably fine; give me a next-step plan.
+
+**What Claude did:** Explained test poses: the camera position and orientation for each held-out image, which is needed to render the splat from that viewpoint and compare it with the real photo. Explained why SfM on only the training subset does not give them. Agreed with option 3 (align the SfM model to a reference model with a Sim(3) transform, take test poses from the reference) and gave a step-by-step plan for SIFT on garden. Plan only, no code.
+
+**How I checked it:** Not applicable (planning).
+
+**Outcome:** Went with option 3.
+
+## [2026-12-06 21:05]
+
+**Context:** Plan step 1: training-fraction split lists (phase 1) for garden.
+
+**Prompt/request:** Start step 1.
+
+**What Claude did:** Checked that the existing `test.txt` is every 8th image starting at index 0 (24 of 185, the standard Mip-NeRF 360 hold-out). Found that `src/splatbench/data/splits.py` holds code from an unrelated earlier project (satellite chip classification). Showed suggested code in chat, not written to files: a replacement `splits.py` (test = every 8th image; nested training subsets taken by stride, 161/81/17 images) and wiring for the `split` CLI command. Explained why nested subsets make the ablation cleaner, and suggested assertions to check the output.
+
+**How I checked it:** Compared `test.txt` with the sorted image list in Python. The suggested code has not been run.
+
+**Outcome:** Pending; I'll write it into the files myself.
+
+## [2026-12-06 21:15]
+
+**Context:** Step 1 splits. `splits.py` currently holds my old satellite-chip split code.
+
+**Prompt/request:** Wasn't the point to repurpose that existing code? Does the whole file really need replacing?
+
+**What Claude did:** Went through the old file function by function. Explained that its core (StratifiedGroupKFold over class-labeled, footprint-grouped chips; rasterio loading; torch datasets) has no counterpart in an ordered, unlabeled image sequence. Named what does carry over: the `make_split`/`describe_split` structure and the leakage assertions. Suggested keeping those names and pattern while replacing the domain-specific bodies and imports.
+
+**How I checked it:** Read the old `splits.py` against the needs of the splat splits.
+
+**Outcome:** Pending my decision.
+
+## [2026-12-06 21:25]
+
+**Context:** Step 1 `splits.py` (the code I wrote in from Claude's suggestion). Ruff B905 warning.
+
+**Prompt/request:** Pasted Ruff's "zip() without explicit strict=" warning.
+
+**What Claude did:** File edit (lint fix): added `strict=False` to `zip(ordered, ordered[1:])` in `write_splits`. Explained that it has to be False: the two sequences are meant to differ in length by one (pairing each subset with the next smaller one), so `strict=True` would raise ValueError every time.
+
+**How I checked it:** Read the line. Not run yet.
+
+**Outcome:** Applied.
+
+## [2026-12-06 21:45]
+
+**Context:** Step 1 done; moving to step 2 (SIFT SfM on garden).
+
+**Prompt/request:** What's next?
+
+**What Claude did:** Verified step 1: line counts are 161/81/17/24 and `train_100.txt` is identical to the old `train.txt`. Inspected the installed pycolmap 4.2.1 (CPU-only build, `has_cuda=False`), its function signatures and option attribute names, and the reference garden model (PINHOLE camera, 5187×3361, 185 images, reprojection error 1.20 px). Showed suggested code in chat for `ColmapSift.run` in `colmap_sift.py` (stub not yet written, so not edited): pycolmap extract_features → match_exhaustive/sequential → incremental_mapping, with values from `configs/frontends/sift.yaml`, filling `SfMResult`. Recommended: run SfM on the full-resolution `images/` so intrinsics match the reference and gsplat's `data_factor=4` still works; use exhaustive matching for garden (it's an orbit, and sequential matching without loop closure won't link the first and last frames); set a fixed mapper `random_seed`. Suggested checking the 10% subset first because it runs fastest.
+
+**How I checked it:** Introspected the pycolmap API in the project venv; read the gsplat Parser's intrinsic scaling. The suggested code has not been run.
+
+**Outcome:** Pending.
+
+## [2026-12-06 22:00]
+
+**Context:** Step 2, SIFT SfM with pycolmap.
+
+**Prompt/request:** Are there official references for running COLMAP SIFT from Python? I'd rather start from references.
+
+**What Claude did:** Looked up and read the official sources: the pycolmap docs and API reference (colmap.github.io/pycolmap), the COLMAP repo's `python/README.md`, and `python/examples/example.py`, which is the official extract_features → match_exhaustive → incremental_mapping example. Matched them against the earlier suggested code: same pipeline, and the official example adds `pycolmap.set_random_seed(0)` and deletes the stale database first. Pointed to hloc (cvg/Hierarchical-Localization) as the official reference for the SuperPoint+LightGlue front end later.
+
+**How I checked it:** Fetched the pages and example source directly; the API was already checked against installed pycolmap 4.2.1.
+
+**Outcome:** Pending; I'll read the references before writing `colmap_sift.py`.

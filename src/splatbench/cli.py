@@ -12,10 +12,16 @@ def extract(scene: str, fps: float = 2.0, max_side: int = 1600) -> None:
 
 
 @app.command()
-def split(scene: str, test_every: int = 8) -> None:
+def split(scene: str) -> None:
     """Write the held-out test list and the 100/50/10% training subsets."""
-    raise NotImplementedError
+    from splatbench.config import load_config
+    from splatbench.data.splits import write_splits
+    from splatbench.paths import ROOT, SPLITS
 
+    scene_cfg = load_config(f"scenes/{scene}")
+    ablation = load_config("ablation")
+    write_splits(ROOT / scene_cfg["source"], SPLITS / scene,
+                 ablation["test_every"], ablation["fractions"])
 
 @app.command()
 def sfm(scene: str, frontend: str = "sift", fraction: float = 1.0) -> None:
