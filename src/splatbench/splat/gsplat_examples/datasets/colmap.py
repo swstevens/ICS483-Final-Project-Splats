@@ -362,7 +362,7 @@ class Dataset:
                 if name in name_to_pos:
                     positions.append(name_to_pos[name])
                 else:
-                    missing.append(name)
+                    self.missing.append(name)
             
             self.indices = np.array(sorted(positions), dtype=np.int64)
 

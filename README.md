@@ -25,7 +25,9 @@ uv run splatbench --help
 
 - torch comes from the CUDA 12.4 index (`[tool.uv.sources]` in `pyproject.toml`); change it for Colab/CPU.
 - `nerfstudio` pins its own torch/gsplat and is declared as conflicting with `splat`. Use a separate env: `uv sync --extra nerfstudio --extra metrics`.
-- gsplat compiles CUDA kernels on first use unless you install a prebuilt wheel (see https://docs.gsplat.studio/).
+- gsplat comes as a prebuilt wheel (torch 2.4 + CUDA 12.4, Python 3.10 only) from the official index at https://docs.gsplat.studio/whl/pt24cu124, so it needs no CUDA compile.
+- `fused-ssim` (in `splat`) is compiled on install, which needs `nvcc` 12.4, a gcc it supports, and the Python headers (`python3-dev`). The dev container (`.devcontainer/`, based on `nvidia/cuda:12.4.1-devel-ubuntu22.04`) provides all of these and runs `uv sync --extra splat --extra metrics` on creation.
+- Data: `scripts/download_mipnerf360.sh [scene ...]` (default `garden`) downloads Mip-NeRF 360 into `data/raw/mipnerf360/`.
 
 ## Layout
 

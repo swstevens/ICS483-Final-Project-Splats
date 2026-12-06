@@ -393,3 +393,139 @@ The SSIM swap to torchmetrics is dropped; simple_trainer keeps `fused_ssim` unch
 **How I checked it:** `uv lock` resolves (275 packages, fused-ssim added). Read fused-ssim's setup.py (imports torch, auto-detects GPU arch). Confirmed the image tag exists on Docker Hub. The compile itself can only be tested after I rebuild the container.
 
 **Outcome:** Pending container rebuild.
+
+## [2026-12-06 18:09]
+
+**Context:** Environment: validating the rebuilt CUDA dev container before going back to the trainer changes.
+
+**Prompt/request:** Take stock of where we left off and validate the dev container.
+
+**What Claude did:**
+- Checked the rebuilt container: Ubuntu 22.04, nvcc 12.4, gcc 11, RTX 3070 (sm_86) visible, `UV_LINK_MODE`/`TORCH_CUDA_ARCH_LIST` set, ffmpeg/git/uv present.
+- Found `.venv` was empty: the postCreate `uv sync` had failed because the CUDA image has no `Python.h`, which fused-ssim's build needs. A separate manual `apt-get install python3-dev && uv sync` was already running (and `python3-dev` had been added to `postCreateCommand`); Claude briefly started a duplicate dry-run build, then stopped it and waited for that sync.
+- After the sync: `uv sync --locked --dry-run` reports no changes (275 resolved). GPU smoke test (scratch script, not in repo): torch 2.4.1+cu124 with CUDA; fused_ssim forward/backward on the GPU, 0.985268 vs torchmetrics SSIM 0.985273; gsplat 1.5.3 `rasterization` renders a 256×256 image; lpips/pycolmap/cv2/nerfview/viser import. `pytest`: 2 passed. `simple_trainer.py default --help` imports and shows `--train-list/--test-list`.
+- Reviewed loose ends: `colmap.py` still calls `missing.append(name)` (local name) after the rename to `self.missing`, so it raises NameError if a split name is missing. `data/` is empty (no garden scene yet). `.devcontainer/devcontainer-lock.json` is untracked.
+
+**How I checked it:** Claude ran the commands above. Output shown in the session.
+
+**Outcome:** Container validated. I still need to fix `self.missing.append`, commit the devcontainer changes and lock file, and re-download the data.
+
+## [2026-12-06 18:15]
+
+**Context:** Environment / README after the container validation; re-getting the garden data.
+
+**Prompt/request:** How did we download the data last time? Then: fix the README.
+
+**What Claude did:** Pointed to `scripts/download_mipnerf360.sh` (rewritten and run by Claude in an earlier session) and explained its usage. Noted that the scratch stand-in split files are gone too. File edit to `README.md` Setup notes: replaced the stale "gsplat compiles CUDA kernels on first use" line with the prebuilt-wheel index; added a note that fused-ssim compiles on install (nvcc 12.4, gcc, python3-dev) and that the dev container provides these; added a pointer to the download script.
+
+**How I checked it:** The README text matches `pyproject.toml` and `devcontainer.json`.
+
+**Outcome:** README updated. Data download not started yet.
+
+## [2026-12-06 18:20]
+
+**Context:** Running the data download script in the new container.
+
+**Prompt/request:** The download script gives "permission denied" and crashes my terminal.
+
+**What Claude did:** Debugged it: `scripts/download_mipnerf360.sh` and `run_all.sh` were committed without the executable bit (git mode 100644), so running them directly gives "Permission denied". Explained that sourcing the script instead (`source`/`.`) applies its `set -euo pipefail` to the interactive shell, so the first error closes the terminal (and `$0` is wrong, so the paths break). File edit: `chmod +x scripts/*.sh` (git records 100644 → 100755).
+
+**How I checked it:** `git diff --summary` shows the mode change.
+
+**Outcome:** Pending: I re-run the script.
+
+## [2026-12-06 18:25]
+
+**Context:** What to run after the data download.
+
+**Prompt/request:** Which other scripts do I need to run?
+
+**What Claude did:** Explained that `run_all.sh` and every `splatbench` CLI command (split/sfm/train/evaluate) are still `NotImplementedError` stubs, and `splits.py` is still the whale-boat copy, so they can't run yet. Gave the steps that work now, as commands in chat: (1) the download script, (2) a shell one-liner to regenerate the stand-in every-8th split lists (24 test / 161 train) in `data/splits/mipnerf360_garden/`, (3) a short `simple_trainer.py` smoke run from `gsplat_examples/` using `--train-list/--test-list`. Checked the Config flag names in simple_trainer.py.
+
+**How I checked it:** Flag names read from `simple_trainer.py` `Config`. Commands not run yet (no data).
+
+**Outcome:** Not yet run.
+
+## [2026-12-06 18:30]
+
+**Context:** Resource planning before the smoke run.
+
+**Prompt/request:** How much RAM will training take?
+
+**What Claude did:** Checked the machine (15 GiB RAM + 4 GiB swap, 16 CPUs; RTX 3070 8 GiB with ~3 GiB already used by the host display). Read the trainer: images are read from disk per item by 4 persistent DataLoader workers (not cached in RAM), so system RAM is mostly fixed process overhead. Explained that GPU memory scales with the number of Gaussians: a back-of-envelope ~1 KB per Gaussian at SH degree 3 (59 floats × param + grad + 2 Adam moments), plus rasterization buffers. Said the 200-step smoke run is small (densification starts at step 500), but a 30k-step full run with the default strategy may not fit in ~5 GiB free VRAM. Suggested measuring it with the trainer's own `mem` / `num_GS` stats, and if it OOMs, trying `--packed` or the MCMC strategy with a `cap_max`.
+
+**How I checked it:** System numbers from `free`/`nvidia-smi`; data loading and stats code read in `simple_trainer.py`/`colmap.py`. The per-Gaussian figure is an estimate, not measured.
+
+**Outcome:** Not yet measured.
+
+## [2026-12-06 18:45]
+
+**Context:** First trainer smoke run crashed: DataLoader workers killed by "Bus error".
+
+**Prompt/request:** Pasted the traceback; I thought the container was limited to 4 GB of memory.
+
+**What Claude did:** Debugged it: the container has no cgroup memory limit (15 GiB visible), but `/dev/shm` is 63 MB (container default). simple_trainer's 4 DataLoader workers pass images to the main process through shared memory, which overflows. File edit: added `--shm-size=8g` to `runArgs` in `devcontainer.json`. Remounting `/dev/shm` in the running container was denied, so it needs a rebuild. Checked that `/workspaces` is a named Podman volume, so "Rebuild Container" keeps `data/` and `.venv`. Also explained the one-time `images_4_png` downscale in the log (gsplat's Parser resizes the JPGs to PNG itself).
+
+**How I checked it:** `df -h /dev/shm`, `/sys/fs/cgroup/memory.max`, `/proc/self/mountinfo`. The fix is not tested until the rebuild.
+
+**Outcome:** Pending rebuild and re-run.
+
+## [2026-12-06 19:30]
+
+**Context:** Smoke run (200 steps, garden) after the `/dev/shm` rebuild finished, including eval and trajectory video.
+
+**Prompt/request:** Pasted the output and asked whether it shows a problem with image settings.
+
+**What Claude did:** Explained the log. The ffmpeg "not divisible by macro_block_size=16" warning comes from `render_traj` in `simple_trainer.py` (~line 1079), which puts the RGB render and the depth map side by side: 2 × 1297 = 2594 wide, 840 tall. That matches garden at `data_factor=4`. imageio pads the video to 2608×848 for the codec, which only affects the mp4, not training or metrics. The LPIPS `torch.load` FutureWarning is a deprecation notice from torchmetrics. PSNR 20.1 / SSIM 0.43 / LPIPS 0.75 is about what to expect after 200 steps (no densification yet, SH degree 0), so it is not a sign of a bug.
+
+**How I checked it:** Read the trajectory canvas code. Image size reasoned from the canvas layout and the downscale factor; not measured directly.
+
+**Outcome:** No changes made.
+
+## [2026-12-06 19:40]
+
+**Context:** Next step after the 200-step smoke run.
+
+**Prompt/request:** What should a "longer job" be?
+
+**What Claude did:** Read the step settings in `simple_trainer.py` (`max_steps` 30k, eval/save at 7k and 30k, `steps_scaler`, densification window). Suggested a 7k-step run as the middle step, since 7k is the standard first checkpoint and it covers most of the Gaussian growth. Gave an example command (shown in chat, not written to files). Explained that `--max_steps 7000` is different from `--steps_scaler 0.25`: the scaler also shrinks the densification and SH schedules. Said to watch `mem`/`num_GS` and use `--packed` if it runs out of memory.
+
+**How I checked it:** Read the config fields and `adjust_steps`. Run time and memory are estimates, not measured.
+
+**Outcome:** Not yet run.
+
+## [2026-12-06 19:50]
+
+**Context:** Starting the 7k-step garden run.
+
+**Prompt/request:** Pasted `ModuleNotFoundError: No module named 'imageio'`.
+
+**What Claude did:** Debugged it: the command used the system `python3`, not the project `.venv` that has the dependencies installed (the smoke run's warnings show `.venv/lib/python3.10`). Checked that `.venv/bin/python` can import imageio and gsplat. Suggested activating the venv or using `uv run`.
+
+**How I checked it:** Ran `which python3` and test imports with `.venv/bin/python`.
+
+**Outcome:** Pending re-run.
+
+## [2026-12-06 20:10]
+
+**Context:** The 7k garden run finished and printed "viewer running", but no viewer appeared.
+
+**Prompt/request:** Where is the viewer?
+
+**What Claude did:** Explained that simple_trainer starts a viser web server, not a window. Checked with `ss` that the trainer is listening on 0.0.0.0:8080 inside the container. Explained how to forward the port through VS Code's Ports panel and open http://localhost:8080 in a browser. Mentioned adding `forwardPorts: [8080]` to devcontainer.json (not done), using `--disable_viewer` for batch runs, and pressing Ctrl+C to exit.
+
+**How I checked it:** `ss -ltnp` showed the listener on 8080.
+
+**Outcome:** Pending.
+
+## [2026-12-06 20:25]
+
+**Context:** Looking at the finished 7k garden run in the viser viewer.
+
+**Prompt/request:** What should I be checking in the viewer?
+
+**What Claude did:** Read `outputs/garden_7k/stats/val_step6999.json` (PSNR 26.31, SSIM 0.817, LPIPS 0.141, 3.2M Gaussians). Explained that the viewer is only a qualitative check and the metrics/renders are the quantitative one. Gave a viewer checklist: scene upright and centered, detail on the central table near training views, floaters near the camera paths, blur in the far background, and artifacts when moving off the training trajectory. Pointed to the GT-vs-render PNGs in `renders/`. Connected this to the project: this run is the baseline for later comparisons of SfM front end and image fraction.
+
+**How I checked it:** Read the stats JSON files. The visual checklist is general 3DGS knowledge; I did not look at the renders.
+
+**Outcome:** Pending.

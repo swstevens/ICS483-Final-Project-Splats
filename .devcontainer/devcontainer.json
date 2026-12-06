@@ -8,7 +8,9 @@
 		"ghcr.io/devcontainers/features/common-utils:2": { "username": "vscode" }
 	},
 	"remoteUser": "vscode",
-	"runArgs": ["--device", "nvidia.com/gpu=all", "--security-opt=label=disable"],
+	// --shm-size: PyTorch DataLoader workers pass batches through /dev/shm; the 64 MB default
+	// makes simple_trainer's workers die with "Bus error".
+	"runArgs": ["--device", "nvidia.com/gpu=all", "--security-opt=label=disable", "--shm-size=8g"],
 
 	"containerEnv": {
 		// The uv cache is on a different filesystem from /workspaces, so uv can't hard-link; copy quietly instead.
@@ -19,7 +21,7 @@
 
 	// ffmpeg for frame extraction; uv from Astral's official installer
 	// (https://docs.astral.sh/uv/getting-started/installation/), then the full training env.
-	"postCreateCommand": "sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg git && curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uv sync --extra splat --extra metrics",
+	"postCreateCommand": "sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg git python3-dev && curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uv sync --extra splat --extra metrics",
 
 	"customizations": {
 		"vscode": {
