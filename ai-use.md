@@ -1033,3 +1033,39 @@ The SSIM swap to torchmetrics is dropped; simple_trainer keeps `fused_ssim` unch
 **How I checked it:** ruff passes on gsplat_trainer.py; the garden config loads with the reference key; inspected the CSV header and rows.
 
 **Outcome:** Applied; I'm committing them.
+
+## [2026-12-11 — late, 2]
+
+**Context:** Analysis of the wave-1 garden 10% runs (learned vs SIFT), from the pulled SfM models.
+
+**Prompt/request:** Let's look at the 10% run.
+
+**What Claude did:** Analysis run in the terminal (no repo files changed). Computed an alignment-free check: relative rotation of every camera pair vs the reference. SIFT 10%: median 0.07°, 0/136 pairs >5°. SP+LG 10%: median 46°, 99/136 pairs >5°, so the SfM model itself is wrong, not the alignment. Per camera (after RANSAC Sim3): 7 cameras correct (~0.2°); 8 forming a rigid group consistently rotated ~43–46° (several with 900+ points), interpreted as a folded reconstruction where two halves of the orbit were joined by a wrong relative pose (likely wrong matches on symmetric/repetitive structure); 2 near-empty cameras (20 points) at ~110°. Standard metrics (17/17 registered, 1.25 px) hide it; this also explains PSNR 13.4. Noted the run-to-run variability (4 bad cameras Thursday vs 10 now) and suggested ~5 repeated SfM runs per front end at 10% (cheap) and reporting pairwise relative-rotation error as an alignment-free metric; suggested a top-down camera plot and renders as figures.
+
+**How I checked it:** Computed from pulled models vs the garden reference with pycolmap/numpy.
+
+**Outcome:** Analysis to be developed by me for the report; deciding on repeated runs.
+
+## [2026-12-11 — late, 3]
+
+**Context:** Interpreting the 10% fold result; figure for the report.
+
+**Prompt/request:** Does this show a point of no return for the ablation and a robustness difference between the front ends? Make the diagram.
+
+**What Claude did:** Interpretation: on garden, SIFT stays accurate at 10% while SP+LG (via hloc) folds; both are fine at 50/100%. Caveats: (1) with only 10% and 50% you can't locate the breaking point, so proposed a cheap SfM-only sweep at extra fractions (e.g. 15/20/30%) × ~5 repeats per front end, plotting the fraction of camera pairs >5° off vs image count; (2) hloc's geometric verification defaults differ from the pycolmap path and must be checked before attributing the fold to the features themselves; (3) one scene with symmetric/repetitive structure. Suggested careful wording for the claim. Showed plotting code in chat (for my notebook): top-down projection of estimated vs reference camera centres for both front ends at 10%, lines from true to estimated position, coloured by rotation error.
+
+**How I checked it:** Based on the analysis computed in the previous entry; the plot code wasn't run.
+
+**Outcome:** Pending; plot code to go into my analysis notebook; deciding on the extra-fraction sweep.
+
+## [2026-12-11 — late, 4]
+
+**Context:** Comparing my results with the main reference paper (Meza, Oswald, Sattler, arXiv:2603.20428), and where analysis code goes.
+
+**Prompt/request:** Is the plotting code meant for a Jupyter notebook? One goal is an evaluation chart of my findings against the paper I'm modeling the project on. Also asked whether "folding" is a proper term (Claude: a descriptor; the established terms are ambiguous/duplicate structure, "doppelgangers", perceptual aliasing, false loop closures; suggested papers to verify: Heinly et al. ECCV 2014, Cai et al. ICCV 2023, Zach et al. CVPR 2010).
+
+**What Claude did:** Confirmed analysis code goes in a notebook (e.g. `notebooks/analysis.ipynb`). Had a web-fetch subagent read the arXiv HTML (v2). Summary: garden is included; NVS uses Mip-Splatting (not gsplat); iterations/downscale/LPIPS net/test split/test-pose method not stated; pose metrics only on ETH3D; their ablation varies keypoint count, not number of views. Garden PSNR: SIFT 27.62 (Table 5, SIFT+LG) / 27.71 (Table 3, standard COLMAP) vs mine 27.59; SuperPoint 4096+LG 27.58 vs mine 26.39. Interpretation: SIFT agreement validates my pipeline; a ~1.2 dB SP+LG gap is specific to the learned path (check hloc settings/verification defaults and their public code first); the view-count ablation is my contribution beyond theirs. Suggested charts: a garden-100% bar comparison, the ablation curve with their numbers as reference lines, and a pose metric in their style using an extent-relative threshold.
+
+**How I checked it:** Subagent quoted Tables 2/3/5 verbatim; other parts were summarized. I need to verify the numbers against the PDF before citing.
+
+**Outcome:** Informational; charts to be built in my analysis notebook.
