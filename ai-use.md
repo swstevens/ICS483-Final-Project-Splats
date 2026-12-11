@@ -985,3 +985,27 @@ The SSIM swap to torchmetrics is dropped; simple_trainer keeps `fused_ssim` unch
 **How I checked it:** Ran the CLI on real data; computed per-camera centre errors against the reference model.
 
 **Outcome:** Front end works. Bad poses at 10% are under investigation.
+
+## [2026-12-10 22:20]
+
+**Context:** Checking whether the learned front end's bad poses at 10% are a bug or a sparse-view effect.
+
+**Prompt/request:** Run it on 50%. Could it be our code, given we're using hloc's mapping functions? Also discussed whether this could be an interesting finding for casual scenes and the ablation.
+
+**What Claude did:** Explained that `run()` only passes inputs, so a code bug is unlikely, but config choices (4096 SuperPoint keypoints, and hloc's verification defaults vs pycolmap's in the SIFT path) could matter. Ran `splatbench sfm` with the learned front end on garden 50%: 81/81 registered, 1.46 px, 50,240 points, 695 s; alignment error median 0.04%, max 0.16%, 0 cameras >5% (vs 4 at 10%). Conclusion: a sparse-view effect in the learned pipeline (SIFT was clean at 10% with the same settings). Possible finding: "registers everything but misplaces some cameras under sparse views", needing confirmation across fractions/scenes and a check of hloc's verification defaults. Flagged the phone-scene reference bias (a SIFT-built reference favours SIFT); suggested building references with both front ends and checking they agree. Planning: learned 100% SfM likely ~45 min locally, so run it on the A100.
+
+**How I checked it:** Ran on real data; per-camera centre errors vs the reference model.
+
+**Outcome:** Both front ends working on garden. To do: check verification defaults; phone-scene reference decision.
+
+## [2026-12-10 22:40]
+
+**Context:** Phone-scene pose references; full-run checklist for tomorrow.
+
+**Prompt/request:** Build the reference with both front ends; what's needed to run the whole training/eval sweep tomorrow?
+
+**What Claude did:** Showed code in chat for a new CLI `reference <scene>` command: run both front ends on all frames (train_100 ∪ test), Sim(3)-align learned→SIFT on camera centres, write per-scene agreement stats (median/max error, fraction within 5%, registered counts) to `outputs/<scene>/reference/agreement.json`. Plus a `reference:` key per scene yaml (garden: dataset `sparse/0`; phone: the SIFT all-frames model) and `ref_dir = ROOT / scene_cfg["reference"]` in `sfm`. Flagged that all test frames must register in the reference. Gave the full checklist: code (reference command, frames.py + extract as JPG, resume-safe run_all.sh with the reference step, yaml fix, commit/push), data (captures → extract → split → reference locally; transfer gitignored data to the A100), A100 setup (uv sync with all extras, fused-ssim arch 8.0, the SuperGlue submodule commands, smoke test, nohup sweep), optional oracle control.
+
+**How I checked it:** Reuses APIs verified earlier (align_reconstructions_via_proj_centers, both front ends). The reference command hasn't been run.
+
+**Outcome:** Pending; I'll add the reference command and work through the checklist.

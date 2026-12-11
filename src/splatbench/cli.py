@@ -2,6 +2,7 @@
 
 import typer
 
+
 app = typer.Typer(no_args_is_help=True, help="SfM front end comparison for Gaussian Splatting.")
 
 
@@ -44,12 +45,14 @@ def sfm(scene: str, frontend: str = "sift", fraction: float = 1.0) -> None:
     from splatbench.config import load_config
     from splatbench.eval.test_poses import add_test_poses
     from splatbench.sfm.registry import get_frontend
+    from splatbench.paths import ROOT
+
 
     scene_cfg, image_dir, train_file, test_file, out = _run_inputs(scene, frontend, fraction)
     fe = get_frontend(frontend, load_config(f"frontends/{frontend}"))
     res = fe.run(image_dir, train_file.read_text().split(), out / "sfm")
 
-    ref_dir = image_dir.parent / "sparse" / "0"          # garden: the dataset's own model
+    ref_dir = ROOT / scene_cfg["reference"]          # garden: the dataset's own model
     align = add_test_poses(res.sparse_dir, ref_dir, test_file.read_text().split(),
                            out / "gsplat_data" / "sparse" / "0")
 
@@ -109,6 +112,45 @@ def evaluate(scene: str, frontend: str = "sift", fraction: float = 1.0) -> None:
     print(metrics)
 
 
+@app.command()
+def reference(scene: str, max_err_frac: float = 0.05) -> None:
+    """Pose reference for a capture: SfM on ALL frames with both front ends, then check agreement."""
+    import json
+
+    import numpy as np
+    import pycolmap
+
+    from splatbench.config import load_config
+    from splatbench.paths import OUTPUTS, ROOT, SPLITS
+    from splatbench.sfm.registry import get_frontend
+
+    image_dir = ROOT / load_config(f"scenes/{scene}")["source"]
+    names = sorted(set((SPLITS / scene / "train_100.txt").read_text().split())
+                   | set((SPLITS / scene / "test.txt").read_text().split()))
+    ref_root = OUTPUTS / scene / "reference"
+
+    recs = {}
+    for fe in ("sift", "superpoint_lightglue"):
+        res = get_frontend(fe, load_config(f"frontends/{fe}")).run(image_dir, names, ref_root / fe)
+        recs[fe] = pycolmap.Reconstruction(res.sparse_dir)
+
+    a, b = recs["superpoint_lightglue"], recs["sift"]           # align learned → SIFT
+    centers = np.array([im.projection_center() for im in b.images.values()])
+    extent = float(np.median(np.linalg.norm(centers - centers.mean(0), axis=1)))
+    sim = pycolmap.align_reconstructions_via_proj_centers(a, b, max_proj_center_error=max_err_frac * extent)
+    if sim is None:
+        raise RuntimeError("the two reference models could not be aligned")
+    a.transform(sim)
+    b_by_name = {im.name: im for im in b.images.values()}
+    err = np.array([np.linalg.norm(im.projection_center() - b_by_name[im.name].projection_center())
+                    for im in a.images.values() if im.name in b_by_name]) / extent
+
+    stats = {"num_frames": len(names),
+             "sift_registered": b.num_reg_images(), "learned_registered": a.num_reg_images(),
+             "agree_median": float(np.median(err)), "agree_max": float(err.max()),
+             "agree_frac_within_5pct": float((err < 0.05).mean())}
+    (ref_root / "agreement.json").write_text(json.dumps(stats, indent=2))
+    print(stats)
 
 if __name__ == "__main__":
     app()

@@ -32,11 +32,11 @@ files on the server except a few for figures/demo.
 
 | | Hands-on (local) | Overnight / unattended |
 |---|---|---|
-| **Thu Dec 10** | Download garden. Write `sfm/colmap_sift.py` (from pycolmap `example.py`); test on `train_010`. | SIFT SfM garden 50%, 100% (local) |
-| **Fri Dec 11** | Sim(3) alignment + test poses (`eval/test_poses.py`); gsplat wrapper; garden 10% end to end locally. **g3.medium: set up env, compile fused-ssim, dry run.** | — |
-| **Fri/Sat daylight** | **Capture 3 phone scenes.** | — |
-| **Sat Dec 12** | hloc front end, `data/frames.py`, scene yamls, `run_all.sh` (skip finished runs). | **Wave 1: garden on g3.xl** (6 runs). Phone-scene SfM locally. |
-| **Sun Dec 13** | Check garden results. Metrics + plots code. Start report (intro, related work, method). | **Wave 2: phone scenes on g3.xl** (18 runs) |
+| **Thu Dec 10** ✅ | Env, garden download, SIFT + learned front ends, test poses, gsplat wrapper, CLI (sfm/train/evaluate); garden 10% end to end; learned 50% check. | — |
+| **Fri Dec 11** | `reference` command + scene yaml keys; `frames.py`/`extract`; resume-safe `run_all.sh`; commit/push. **A100 setup** (uv sync all extras, fused-ssim arch 8.0, SuperGlue submodule, smoke test). | **Wave 1: garden on A100** (2 front ends × 3 fractions) |
+| **Fri/Sat daylight** | **Capture 3 phone scenes**; locally `extract` → `split` → `reference` (check `agreement.json`). | — |
+| **Sat Dec 12** | Check garden results; analysis notebook; **start report** (intro, related work, method, garden results). Copy phone frames/references to A100. | **Wave 2: phone scenes on A100** (18 runs) |
+| **Sun Dec 13** | Report: experiments with garden + first phone results; other report. | Reruns of failures |
 | **Mon Dec 14** | Pull results; tables, figures; results + discussion. | Reruns of failures |
 | **Tue Dec 15** | Finish report; start slides. | — |
 | **Wed Dec 16** | Submit report (late days available); slides. | — |
