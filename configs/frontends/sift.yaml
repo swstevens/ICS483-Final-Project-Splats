@@ -5,7 +5,7 @@ feature:
   max_image_size: 1600
   domain_size_pooling: false
 matching:
-  strategy: sequential   # sequential suits video captures; exhaustive for small/unordered sets
+  strategy: exhaustive   # sequential suits video captures; exhaustive for small/unordered sets
   overlap: 10
   loop_detection: false
   ratio_test: 0.8

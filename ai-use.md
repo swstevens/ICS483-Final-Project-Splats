@@ -613,3 +613,339 @@ The SSIM swap to torchmetrics is dropped; simple_trainer keeps `fused_ssim` unch
 **How I checked it:** Fetched the pages and example source directly; the API was already checked against installed pycolmap 4.2.1.
 
 **Outcome:** Pending; I'll read the references before writing `colmap_sift.py`.
+
+## [2026-12-10 13:00]
+
+**Context:** Planning the rest of the project (moved from the WSL dev container to a native setup; setup itself not logged).
+
+**Prompt/request:** Asked whether existing SIFT code from my other projects could be reused, how much work is left, and for a time estimate and schedule.
+
+**What Claude did:** Searched my other repos. There is no SIFT implementation; ics483-assignment3 has FAST+BRIEF matching with homography RANSAC. Recommended against reusing it for the classical front end: it isn't rotation/scale invariant, homography RANSAC doesn't cover SfM, and homework code would confound the comparison with COLMAP. Listed what's still a stub. First estimated 30–45 h; I pushed back, and Claude revised to ~18–25 h with overnight runs. Proposed reduced scope (garden × 2 front ends × 3 fractions at 7k steps, one phone scene, SfM-only fallback) and wrote the day-by-day plan to `docs/scratch/schedule.md` (file written by Claude, planning doc only).
+
+**How I checked it:** Compared against the proposal timeline (deadline Dec 16) and the stub list in `src/`. Time estimates are guesses, not measured.
+
+**Outcome:** Initially adopted the reduced scope; then I pushed back that compute isn't the bottleneck (multiple machines, A100 access). Claude agreed and restored the full scope (3 phone scenes + garden, 30k steps), keeping only splatfacto optional. Claude read the A100 size options I shared (10/20/40 GB MIG slices, apparently one shared hour budget) and recommended: env setup + dry run on g3.medium, SfM locally (pycolmap is CPU-only), 30k splat sweep on g3.xl in two waves (garden first as a pipeline check, then phone scenes). Schedule file rewritten to match. Shared-budget and MIG readings are Claude's inference from the screenshot; not yet verified.
+
+## [2026-12-10 14:00]
+
+**Context:** Step 2, SIFT SfM: `src/splatbench/sfm/colmap_sift.py` (still a stub).
+
+**Prompt/request:** Look at `colmap_sift.py` (after asking whether SIFT code from my earlier assignments could be pulled in; there was none, see previous entry).
+
+**What Claude did:** Read the stub, `sfm/base.py`, `configs/frontends/sift.yaml` and the CLI. Checked the installed pycolmap 4.2.1 signatures and option fields (`FeatureExtractionOptions.max_image_size`, `.sift.max_num_features`, `FeatureMatchingOptions.sift.max_ratio/cross_check`, `SequentialPairingOptions`, `IncrementalPipelineOptions`, `CameraMode`, and `incremental_mapping` returning `dict[int, Reconstruction]`), and confirmed the config values can be assigned. Showed suggested code for `ColmapSift.run` in chat (not written to the file, since the stub wasn't attempted), following the official pycolmap `python/examples/example.py`: delete the old DB, set the seed, extract only the subset via `image_names`, exhaustive or sequential matching, incremental mapping, keep the largest model, fill `SfMResult`. Flagged config issues: (1) `sequential` without loop detection won't close garden's orbit, so recommended exhaustive and the same strategy for both front ends; (2) `OPENCV` camera model is wrong for garden's already-undistorted images (reference is PINHOLE), so the camera model should be per-scene; (3) corrected the Dec 6 advice: `max_image_size: 1600` is fine because COLMAP rescales keypoints to full resolution, and hloc must use the same 1600; (4) no seed in the yaml. Suggested assertions for the first run (17/17 registered, reprojection error < 1.5 px vs reference 1.20, focal length vs reference).
+
+**How I checked it:** Claude introspected the pycolmap API and assigned the config values in the project venv. The pipeline hasn't been run (garden not downloaded yet).
+
+**Outcome:** Pending; I'll write it into the file myself.
+
+## [2026-12-10 14:20]
+
+**Context:** Step 2, the suggested `ColmapSift.run` code from the previous entry.
+
+**Prompt/request:** How did you get from the official pycolmap example to this code?
+
+**What Claude did:** Fetched the current official `colmap/colmap` `python/examples/example.py` (main, BSD-3-Clause) and mapped it line by line onto the suggestion. The pipeline skeleton (delete DB, reset sfm dir, `set_random_seed`, `extract_features`, `match_exhaustive`, `incremental_mapping`, iterate recs) comes from the example. The example uses only defaults, so all option-setting code came from introspecting installed pycolmap 4.2.1 (signatures and option fields), with values from my `sift.yaml`. Inputs/outputs come from my `sfm/base.py` interface. Claude's own additions: subset via `image_names`, keep the largest model and write it to `out_dir/model`, RuntimeError on empty result, timing. Left out of the example: dataset download, enlighten progress bar, log-file setup (worth adding back for overnight runs).
+
+**How I checked it:** Compared against the fetched example source.
+
+**Outcome:** Explanation only; tells me what to cite in the file's comments.
+
+## [2026-12-10 14:30]
+
+**Context:** Step 2, citing sources for `colmap_sift.py`.
+
+**Prompt/request:** Give direct references for every source used, so I can cite them.
+
+**What Claude did:** Found that installed pycolmap is 4.2.1 and that COLMAP has a matching release tag (`4.2.1`, commit bd1fcf65). Downloaded `python/examples/example.py` at that tag and at `main` and diffed them: identical apart from an SPDX license line added on main. Gave pinned links (example at tag 4.2.1, pycolmap API reference, bindings source at the tag, COLMAP tutorial/FAQ for explaining options in the report) and a suggested citation header comment for the file.
+
+**How I checked it:** `git ls-remote` for the tag, curl plus diff of the two versions of the example, and the dist-info metadata for version and license.
+
+**Outcome:** Pending; I'll add the citation comment when I write the file.
+
+## [2026-12-10 14:50]
+
+**Context:** Step 2, `colmap_sift.py`. Garden is downloaded (185 images plus the reference `sparse/`).
+
+**Prompt/request:** I still don't see how the example turned into the suggested code; it seemed to add a lot of data preprocessing.
+
+**What Claude did:** Clarified that the extra code did no preprocessing; it only set options. Compared every `sift.yaml` value with pycolmap 4.2.1 defaults (introspected): 8 of 11 equal the defaults (max_num_features, DSP, ratio 0.8, cross_check, overlap, loop_detection, BA focal/principal point). Only max_image_size (default: no limit), camera_model (default SIMPLE_RADIAL) and single_camera (default AUTO) change anything. Acknowledged the earlier suggestion was bloated by wiring every key. Showed a minimal version in chat: the official example with paths swapped for `run()`'s arguments plus `image_names=`. Then two increments: fill `SfMResult` (required by my `base.py`), and override only the 3 non-default options. Suggested running the minimal version on `train_010` before adding anything.
+
+**How I checked it:** Introspected the option defaults in the project venv.
+
+**Outcome:** Pending; I'll build it up in those steps.
+
+## [2026-12-10 15:05]
+
+**Context:** Planning; remaining implementation work.
+
+**Prompt/request:** Realistically, how many lines of code are left?
+
+**What Claude did:** Read the remaining stubs (`gsplat_trainer.py`, `test_poses.py`, `frames.py`, `image_metrics.py`, `sfm_metrics.py`, `plots.py`), `run_all.sh`, and my Dec 6 change to the vendored `colmap.py` (Dataset filters by `image_names`). Estimated ~300–450 lines in total, broken down by file. Flagged `test_poses.py` (~50–80 lines) as the hardest per line because of coordinate frames and transform direction. Noted that `image_metrics.py` could be dropped, since simple_trainer already writes PSNR/SSIM/LPIPS JSON.
+
+**How I checked it:** Line counts are estimates from reading the stubs and the library APIs, not measured.
+
+**Outcome:** Informational.
+
+## [2026-12-10 15:20]
+
+**Context:** Step 2, `colmap_sift.py`. I wrote a `run_b` method (the minimal example-based version, keeping the extraction options and the SfMResult part) next to the pasted `run`.
+
+**Prompt/request:** Something like `run_b`? What is the matching step for?
+
+**What Claude did:** Explained the three SfM stages: extraction (per-image keypoints + descriptors), matching (nearest-neighbour descriptor matching with ratio test and cross check, then RANSAC essential/fundamental-matrix geometric verification; related it to `briefMatch` and homography RANSAC from my assignment 3), and mapping (poses, triangulation, BA from the verified matches). Explained that exhaustive vs sequential only picks which image pairs are matched, and that stages 1–2 are exactly what the classical vs learned comparison swaps. Reviewed `run_b`: no blocking bugs; noted the duplicate `db`/`database_path`, the unused `match`, the unclear error from `max()` when no model registers, and that `out_dir` must be a Path. Reminded me that the camera_model for garden is still undecided. Gave a test command that loads `sift.yaml`.
+
+**How I checked it:** Read the file. Not run yet.
+
+**Outcome:** Pending test run on train_010.
+
+## [2026-12-10 15:35]
+
+**Context:** Step 2, first run of my `ColmapSift.run_b` on garden `train_010`.
+
+**Prompt/request:** Run it on train_010; recap the config issues (deferred until full training, to move through the code quickly).
+
+**What Claude did:** Ran `run_b` with `sift.yaml`: 17/17 registered, mean reprojection error 0.95 px (reference model 1.20), 4,122 points, 25 s on CPU. Compared the estimated camera with the reference `sparse/0`: OPENCV fx/fy 3838.7/3848.8 vs PINHOLE 3844.9/3852.4 (within 0.2%), distortion ≈ 0, same 5187×3361. Explained the `BLAS : Bad memory unallocation!` message at exit as a harmless OpenBLAS teardown clash. Config recap, deferred: the yaml says `sequential` but `run_b` always uses exhaustive (make the yaml match); OPENCV is harmless on garden since distortion ≈ 0; `max_image_size: 1600` is fine.
+
+**How I checked it:** Ran it; compared against the reference model in pycolmap.
+
+**Outcome:** SIFT front end working on the 10% subset. Moving to test_poses / alignment.
+
+## [2026-12-10 16:00]
+
+**Context:** Step 3, test-view poses (`src/splatbench/eval/test_poses.py`, docstring only), option 3 from Dec 6.
+
+**Prompt/request:** What's next?
+
+**What Claude did:** Inspected pycolmap 4.2.1's alignment API (`align_reconstructions_via_proj_centers`, `Reconstruction.transform`, `add_image_with_trivial_frame`, frames/rig_from_world) and my vendored gsplat trainer (already has `--train_list/--test_list`; Parser reads `data_dir/sparse/0` with official pycolmap). Built a prototype in Claude's scratchpad, not in the repo: aligned the train_010 SIFT model to garden's reference model (Sim3 scale 1.011; train-camera centre error median 0.06% / max 0.14% of scene extent), added the 24 test images with reference poses (verified identical), wrote the combined model, and loaded it with my vendored Parser/Dataset (41 images, train 17 / test 24, nothing missing). Showed suggested `add_test_poses` code in chat (not written to the file), with alignment error returned as a metric for the report. Noted for the gsplat wrapper: the Parser re-downscales images for each new data dir (~1.5 min), so share one downscaled folder per scene; the OPENCV camera makes gsplat undistort and crop (harmless on garden since distortion ≈ 0).
+
+**How I checked it:** Ran the prototype end to end on real data, including loading through my vendored gsplat Parser.
+
+**Outcome:** Pending; I'll write it into `test_poses.py`.
+
+## [2026-12-10 16:20]
+
+**Context:** Step 3, citing sources for `test_poses.py`.
+
+**Prompt/request:** Which official references can I build my own version from?
+
+**What Claude did:** Shallow-cloned colmap/colmap at tag 4.2.1 (bd1fcf65, matching installed pycolmap) into Claude's scratchpad, grepped it for the APIs used, and read each hit. Gave pinned references: `python/README.md` "Aligning two 3D reconstructions" (align + transform); `benchmark/reconstruction/evaluation/utils.py` `colmap_alignment` (COLMAP's own benchmark aligns models to GT with `model_aligner`, a precedent for option 3); `benchmark/.../imc.py` L438–449 (`add_image_with_trivial_frame(image, cam_from_world)`, which takes the pose directly and simplifies the prototype); `python/examples/convert_legacy_rotation_averaging_format.py`; CHANGELOG on cam_from_world = sensor_from_rig * rig_from_world; `compare_reconstructions` for official per-image alignment errors. Noted that the README uses `_via_reprojections` while the prototype used `_via_proj_centers` (both valid; say which in the report).
+
+**How I checked it:** Read each snippet at the 4.2.1 tag.
+
+**Outcome:** Pending; I'll write `test_poses.py` from these.
+
+## [2026-12-10 16:35]
+
+**Context:** Planning the steps after `test_poses.py`.
+
+**Prompt/request:** Once that function exists, what's next?
+
+**What Claude did:** Read the vendored `simple_trainer.py` Config (data_dir, result_dir, data_factor, train_list/test_list, max_steps, disable_viewer, packed). Outlined the next steps, without code. (1) `gsplat_trainer.py`: build a per-run gsplat data dir (combined `sparse/0`, symlinked images, one shared downscaled folder per scene) and call `simple_trainer.py default` as a subprocess with explicit train/test lists. (2) CLI `sfm` (front end → add_test_poses → JSON) and `train`; `evaluate` can wait since simple_trainer writes the metrics. (3) First end-to-end garden SIFT 10% run. Suggested an "oracle poses" control: train the same subset on the reference poses, to separate alignment errors from front-end quality and to give the report an upper-bound row. (4) Then hloc, frames, run_all, A100 dry run.
+
+**How I checked it:** Read the trainer config. Plan only.
+
+**Outcome:** Pending.
+
+## [2026-12-10 16:50]
+
+**Context:** Step 4, gsplat wrapper (`src/splatbench/splat/gsplat_trainer.py`, stub).
+
+**Prompt/request:** Work on the gsplat code together. Show relevant reference code but not the whole solution this time.
+
+**What Claude did:** Read the vendored gsplat code and pointed me to reference snippets: `benchmarks/basic.sh` (the official CLI call to `simple_trainer.py default`, run from inside the examples dir); the tyro `configs` block (L1223–1242) mapping Config fields to flags; the Parser's data-dir expectations in `datasets/colmap.py` (sparse/0, images, images_4, sorted zip pairing so the folders must hold the same files, `_resize_image_folder` creating images_4_png and skipping existing files, and a dangling symlink making makedirs fail); output dirs (L324–331); Python docs for `subprocess.run` and `Path.symlink_to`. Gave a skeleton with 5 TODOs (no implementation), plus design questions: `--train_list` takes a file path, the test list is missing from the stub signature, and reruns need to be safe.
+
+**How I checked it:** Read the vendored source; the downscale skip/reuse behaviour was confirmed from the code.
+
+**Outcome:** I'm writing the implementation myself.
+
+## [2026-12-10 17:00]
+
+**Context:** Step 4, gsplat wrapper, reference 1 (basic.sh).
+
+**Prompt/request:** Do I need to write an argparse plus a function, or is it based on the inputs?
+
+**What Claude did:** Explained the three layers: typer in `cli.py` already parses the terminal command; `train_gsplat` is a plain function whose parameters supply the values; tyro inside `simple_trainer.py` already parses the strings it receives. So no argparse is needed: the function builds the basic.sh command as a list of strings and runs it with `subprocess.run`. Showed one basic.sh line converted to list form as an example (not my solution), and explained using `sys.executable`, `str()` for numbers, and why a list is safer than a shell string.
+
+**How I checked it:** Conceptual explanation.
+
+**Outcome:** Understood the structure; continuing to write the function myself.
+
+## [2026-12-10 17:05]
+
+**Context:** Step 4, gsplat wrapper.
+
+**Prompt/request:** What is tyro?
+
+**What Claude did:** Explained that tyro builds a CLI from a dataclass's fields, types and defaults (each `Config` field in `simple_trainer.py` becomes a `--flag`). The `default`/`mcmc` subcommand comes from `tyro.extras.overridable_config_cli(configs)`. Contrasted it with typer in my `cli.py` (same idea, built from function arguments). Pointed to `--help` and the tyro docs.
+
+**How I checked it:** Matched against `simple_trainer.py` L44+ and L1242.
+
+**Outcome:** Concept understood; no code changes.
+
+## [2026-12-10 17:20]
+
+**Context:** Step 4, my first draft of `gsplat_trainer.py`.
+
+**Prompt/request:** Is this right? (I had added a tyro `Config` dataclass and `tyro.cli(cfg)` to my file.)
+
+**What Claude did:** Reviewed the draft. Explained that tyro only runs inside `simple_trainer.py`, so my file needs no tyro or Config: it only builds the command strings, and `cfg` is just the `splat.yaml` dict. Said its own side-by-side argparse/tyro example had caused the confusion. Showed the shape of TODO 3 with two example flags only (not the full list), and suggested starting with TODO 1 (data dir + sparse/0).
+
+**How I checked it:** Read the draft.
+
+**Outcome:** I'll remove the tyro parts and continue with TODO 1.
+
+## [2026-12-10 17:35]
+
+**Context:** Step 4, gsplat wrapper; why the trainer call becomes a list of strings.
+
+**Prompt/request:** Why convert the function call into a command at all? Then: go with subprocess, just show me the syntax (and why tyro is needed).
+
+**What Claude did:** Explained the two options: (A) import `simple_trainer` and call `main` directly, which needs the examples dir on `sys.path` (L18/L31 top-level imports), copying the `__main__` setup (Config with DefaultStrategy, `adjust_steps`, `cli(main, cfg)` from `gsplat.distributed`), and runs all runs in one process (GPU memory not released; one crash kills the sweep). (B) subprocess: upstream code unchanged, fresh process per run, isolated failures; the cost is passing args as strings. I chose B. Claude restated that I never write tyro, and showed the code for TODO 3–4: the command list (`sys.executable`, `default`, --disable-viewer, --data-dir, --data-factor, --result-dir, --train-list, --test-list, --max-steps) and `subprocess.run(cmd, cwd=EXAMPLES, check=True)`, with an explanation of each part. Acknowledged it should have explained subprocess vs direct call at the start.
+
+**How I checked it:** Flag names match `simple_trainer.py default --help`; the snippet hasn't been run yet.
+
+**Outcome:** Using subprocess; I'll add this to my function. TODO 1–2 (data dir layout) are still mine to write.
+
+## [2026-12-10 17:55]
+
+**Context:** Step 4, `gsplat_trainer.py`: TODO 1 (data dir), TODO 2 (image symlinks), TODO 5 (return checkpoint). Also clarified `add_test_poses`.
+
+**Prompt/request:** Is TODO 1 the same as the other methods? What is add_test_poses? Then: show me the syntax for TODO 2 and TODO 5 (file management is tedious).
+
+**What Claude did:** TODO 1: the same mkdir pattern as `run_b`, plus calling `add_test_poses` with `out_dir = data_dir/sparse/0`, so no copying is needed (assert it exists in `train_gsplat`). Explained that `add_test_poses` in `eval/test_poses.py` is Claude's suggested code from 16:00, pasted unchanged into my file (update the log; my 16:00 entry still says pending). Showed the code for TODO 2 (symlinks `images`, `images_4` → full-res image_dir, and `images_4_png` → a shared per-scene folder next to the raw images; rerun-safe via `is_symlink()`) and TODO 5 (return `ckpts/ckpt_{iterations-1}_rank0.pt` with an assert). Explained that the Parser only checks `images_4` exists and is JPG, then downscales from `images`, so phone frames must be saved as .jpg.
+
+**How I checked it:** Based on reading vendored `datasets/colmap.py` (L31–54, L164–183) and `simple_trainer.py` L798. The snippets haven't been run.
+
+**Outcome:** TODO 1–5 code from Claude (TODO 3–5 and the symlink handling shown in full); I'm assembling it into `train_gsplat`. Note: `test_poses.py` `add_test_poses` is Claude's code, used as is.
+
+## [2026-12-10 18:20]
+
+**Context:** Step 4, my assembled `gsplat_trainer.py` (signature now `image_dir, out_dir, cfg, train_file, test_file`; result_dir derived inside).
+
+**Prompt/request:** Earlier: why TODO 1 was skipped and whether it was right; types and where result_dir/split_dir/train_file/test_file come from; why sparse_dir/train_list were in the stub. Now: check my updated file.
+
+**What Claude did:** Explained that `sparse_dir` and `train_list` are leftovers from the original stub (the model now arrives via data_dir/sparse/0; `--train-list` wants a file), so they can go. Use `Path` for all path inputs; `result_dir` is a local (`out_dir/"splat"`), `split_dir` belongs in the CLI. Reviewed the file (read + ruff + import test) and found: (1) the leftover tyro `Config` raises NameError on import (`Optional` undefined); (2) the symlink `if` sits outside the `for` loop, so only the last link is created; (3) `result_dir` is computed before `out_dir = Path(out_dir)`. Plus cleanup: duplicate Path import, TODO 5 code pasted into a comment line, missing type hints on train_file/test_file (call with keywords).
+
+**How I checked it:** `ruff check` and an import of the module in the venv.
+
+**Outcome:** Pending; offered to apply the bug/format fixes.
+
+## [2026-12-10 18:40]
+
+**Context:** Step 4, `gsplat_trainer.py` after I applied the review fixes.
+
+**Prompt/request:** I wanted the fixes described, not applied (Claude didn't edit the file). After applying them myself: check again.
+
+**What Claude did:** Gave each fix as exact before/after code (imports, type hints, moving `result_dir` below `Path(out_dir)`, indenting the symlink `if` into the loop, trimming the comment). Re-checked: ruff passes, the module imports. Read `simple_trainer.py` L773 (a checkpoint is always saved at the final step) and L902 (eval only at `eval_steps`, default [7000, 30000]), and found that any other `iterations` gives no test metrics. Suggested adding `--eval-steps <iterations>` (optionally also 7000) to the command.
+
+**How I checked it:** ruff, an import test, and reading the trainer's save/eval conditions.
+
+**Outcome:** I made all fixes myself. `--eval-steps` pending.
+
+## [2026-12-10 19:00]
+
+**Context:** CLI wiring (`src/splatbench/cli.py`: `sfm` and `train` commands). Also a status check against the schedule (ahead: SIFT, test poses and the gsplat wrapper are all done Thursday).
+
+**Prompt/request:** Let's do the CLI.
+
+**What Claude did:** Explained the design (run_all.sh calls `sfm` and `train` as separate processes, so each derives all paths from scene/frontend/fraction; a shared helper avoids duplication; follows my existing `split` command pattern). Showed the code in chat: a `_run_inputs` helper (scene yaml → image_dir, split files via `round(fraction*100)`, `run_dir`); the `sfm` command (registry front end → `run` → `add_test_poses` into `gsplat_data/sparse/0` → `sfm_result.json`); the `train` command with an `--iterations` override for short tests. Flagged: (1) the CLI calls `run`, so `run_b` must replace `run`; (2) the reference model path is garden-only. Phone scenes need a reference (e.g. SfM on all frames) with a `reference:` key in the scene yaml, to decide Saturday.
+
+**How I checked it:** Mirrors the end-to-end test script now running; the CLI code itself hasn't been run.
+
+**Outcome:** Pending; I'll add it to `cli.py`.
+
+## [2026-12-10 19:15]
+
+**Context:** First end-to-end test: SIFT (`run_b`) → `add_test_poses` → my `train_gsplat`, garden 10%, 1000 steps.
+
+**Prompt/request:** Test it.
+
+**What Claude did:** Wrote and ran a test script in Claude's scratchpad (not in the repo). Results: 17/17 registered, 0.95 px, 4,129 points (49 s); alignment error median 0.06% / max 0.16% of extent; training 205 s including the one-time PNG downscale; checkpoint `ckpt_999_rank0.pt` at the expected path; test metrics PSNR 18.8 / SSIM 0.39 / LPIPS 0.84 with 13.7k Gaussians (my `--eval-steps` flag worked). Interpreted the low numbers as expected for 1k steps on 17 views, and recommended an oracle-poses run to tell pipeline error apart from few views. Found: `sim3_scale` is a numpy array (fix with `float()` in Claude's `add_test_poses`); SfM isn't bit-for-bit reproducible across runs (4,122 vs 4,129 points; multithreading); outputs went to the real run dir.
+
+**How I checked it:** Ran the full pipeline on real data and read the stats JSON.
+
+**Outcome:** Pipeline works end to end. Next: CLI code, rename run_b→run, float() fix.
+
+## [2026-12-10 19:35]
+
+**Context:** My updated `cli.py` (`_run_inputs`, `sfm`, `train`), plus planning `evaluate`.
+
+**Prompt/request:** Check cli.py; what about evaluate?
+
+**What Claude did:** Reviewed with ruff and `splatbench --help`. Bugs found: `add_tests_poses` typo in the `sfm` import (ImportError at run time); a redundant top-level import of `add_test_poses` (move imports inside commands); a leftover `raise NotImplementedError` at the end of `sfm` (would fail every run and stop run_all.sh under `set -e`). Confirmed `run_b` was renamed to `run`; the `float(sim.scale)` fix is still pending. New finding: simple_trainer defaults to `lpips_net="alex"` (L184) but `splat.yaml` says vgg, so add `--lpips-net` to the trainer command (the earlier test used alex). For `evaluate`: proposed it only gathers `sfm/sfm_result.json` + the latest `splat/stats/val_step*.json` into `eval/metrics.json` with labels (gsplat already computes the image metrics), so `image_metrics.py`/`sfm_metrics.py` can be dropped and `plots.py` can glob all metrics into a DataFrame.
+
+**How I checked it:** ruff, CLI help, and reading the trainer's LPIPS config.
+
+**Outcome:** Pending fixes; deciding whether to write `evaluate` myself.
+
+## [2026-12-10 19:50]
+
+**Context:** CLI `evaluate` command; notebook vs scripts.
+
+**Prompt/request:** I said a notebook might have been easier. Then: show me the syntax for evaluate.
+
+**What Claude did:** Notebook: agreed it's faster for exploration, but the scripts suit the unattended A100 sweep. Suggested a hybrid: import the package functions in `notebooks/` for interactive debugging, and do the analysis/figures in a notebook in place of `plots.py`. Evaluate: showed the full command code in chat: read `sfm/sfm_result.json` and the highest `splat/stats/val_step*.json` (zero-padded names, so sorting works), merge with scene/frontend/fraction labels, `eval_step` and `registered_frac`, write `eval/metrics.json`. Explained each part. Gave a 3-line pandas snippet that loads every run's metrics into a DataFrame.
+
+**How I checked it:** Consistent with the files the 1000-step test produced; the evaluate code hasn't been run yet.
+
+**Outcome:** Code from Claude (shown in chat); I'm adding it to `cli.py`.
+
+## [2026-12-10 20:55]
+
+**Context:** Course policy on AI use for the final project.
+
+**Prompt/request:** What do the final project guidelines say about AI use? (I downloaded the guidelines as a docx.)
+
+**What Claude did:** Searched the repo and my ICS 483 assignment repos. Found A1–A3 policies (A3: LLMs permitted with a write-up of how they were used; all: write your own code) and the proposal's AI Usage section. Noted that `AGENTS.md`/`ai-logging.md` are headed ICS 635 (carried over from another course). Extracted the text of "ICS 483 Fall 2026 Final Project.docx": it has no AI/LLM policy. Relevant parts: "cite and acknowledge any reused code", "demonstrate your own technical contributions, understanding of the methods", contributor and dual-submission disclosure. Pointed out schedule facts: in-person presentation 12/16 (35%, no late days); report due 12/16 with 2 late days (a buffer); Experiments rubric asks for ablations and failure modes; poster/video extra credit.
+
+**How I checked it:** Read the extracted docx text and the assignment PDFs.
+
+**Outcome:** Informational. AI help will be disclosed via `ai-use.md` and the report. I need to be able to explain the AI-written parts (esp. `add_test_poses`).
+
+## [2026-12-10 21:10]
+
+**Context:** Planning; remaining work after the CLI.
+
+**Prompt/request:** Presentation is on the 17th. What's left to work on?
+
+**What Claude did:** Updated `docs/scratch/schedule.md` (presentation Thu Dec 17; report Dec 16 with late days to Dec 18). Checked which pending fixes are still open (cli.py typo / extra import / leftover raise, `float(sim.scale)`, `--lpips-net`; hloc not installed). Gave the ordered remaining list: tonight's fixes + CLI rerun; Friday the oracle-poses control (as a third front end), A100 env, hloc install; Saturday `hloc_learned.py`, phone scenes (frames as .jpg, captures, scene yamls, reference-model decision via SfM on all frames), resume-safe `run_all.sh`, wave 1; then wave 2, analysis notebook, report, slides. Main risks: hloc dependencies vs torch 2.4, and the phone-scene reference model.
+
+**How I checked it:** Grepped the current files for the pending fixes; checked `import hloc`.
+
+**Outcome:** Plan accepted. Working through tonight's fixes.
+
+## [2026-12-10 21:30]
+
+**Context:** Readiness check before the first A100 overnight run.
+
+**Prompt/request:** Is it ready to run on the portal? If no bugs remain, which run is next? Ideally run the A100 overnight to have data for the weekend.
+
+**What Claude did:** Re-checked all pending fixes with ruff and grep. Found a missing comma in `gsplat_trainer.py` after `--eval-steps` (a syntax error, so `train` can't import) and that `float(sim.scale)` is still pending; everything else was fixed (cli.py imports, `strategy: exhaustive`, `--lpips-net`). Gave the run order: (1) local CLI check of sfm/train(1000)/evaluate on garden 10%; (2) commit and push; (3) A100 overnight: garden SIFT at 3 fractions × 30k via an explicit loop (not run_all.sh, which would hit the unimplemented hloc front end), in tmux, on g3.large (20 GB), not medium, to avoid a 30k OOM. Instance setup: clone, uv, nvcc check (else the conda cuda124 env with TORCH_CUDA_ARCH_LIST=8.0), garden download, 200-step GPU check.
+
+**How I checked it:** ruff (project code only) and grep of the current files.
+
+**Outcome:** Fixing the comma and float; then the local check and A100 setup.
+
+## [2026-12-10 21:40]
+
+**Context:** Running the overnight garden SIFT sweep on the A100 instance.
+
+**Prompt/request:** Do I just run the script, or use tmux? tmux may not be installed.
+
+**What Claude did:** Explained that the loop does the work, and that tmux/nohup only keeps it alive after disconnecting. Recommended `nohup` (coreutils, always available). Wrote a short `garden_sift.sh` (sfm → train → evaluate for fractions 0.1/0.5/1.0, `set -euo pipefail`; shown in chat, Claude-written plumbing) and showed `nohup ./garden_sift.sh > garden_sift.log 2>&1 &`, plus monitoring (`tail -f`, `nvidia-smi`, checking for metrics.json) and how to stop it. tmux is an optional alternative. Warned that if the portal stops the instance on logout, neither helps, so check that first.
+
+**How I checked it:** Standard shell usage; not run on the instance yet.
+
+**Outcome:** Pending A100 setup.
+
+## [2026-12-10 21:55]
+
+**Context:** Planning the phone/camera captures for the casual scenes.
+
+**Prompt/request:** I have a Canon digital camera and an iPhone 13. Do they record positional data or intrinsics? Do I need to change settings?
+
+**What Claude did:** Explained that SfM estimates all poses itself (no GPS or IMU used), and that COLMAP only uses EXIF focal length as an initial guess, which video frames lack (it falls back to ~1.2× width and refines; garden refined to within 0.2%). Recommended iPhone 13 video for all scenes (fits the "casual" thesis; one device keeps the camera fixed), with the Canon as an optional contrast scene. iPhone settings: Most Compatible format (HEIC unreadable), 4K/1080p 30 fps, HDR Video off, 1× lens with no zoom (single_camera), AE/AF lock, no Cinematic/Action mode. Noted that stabilization can't be turned off, so mention it as part of casual capture. Capture technique: orbit rather than rotate in place, slow movement for overlap, static scene, 1–2 min (~120–240 frames at 2 fps). Difficulty tiers: textured outdoor object / indoor scene / low-texture or reflective. Reminded me that a full-frame SfM reference model is needed per scene.
+
+**How I checked it:** General COLMAP and iPhone camera knowledge; settings names not verified against iOS.
+
+**Outcome:** Pending captures.

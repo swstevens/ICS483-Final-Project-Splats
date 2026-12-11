@@ -2,7 +2,20 @@
 
 import typer
 
+
 app = typer.Typer(no_args_is_help=True, help="SfM front end comparison for Gaussian Splatting.")
+
+
+def _run_inputs(scene: str, frontend: str, fraction: float):
+    """Paths shared by sfm/train for one (scene, front end, fraction) run."""
+    from splatbench.config import load_config
+    from splatbench.paths import ROOT, SPLITS, run_dir
+
+    scene_cfg = load_config(f"scenes/{scene}")
+    image_dir = ROOT / scene_cfg["source"]
+    train_file = SPLITS / scene / f"train_{round(fraction * 100):03d}.txt"
+    test_file = SPLITS / scene / "test.txt"
+    return scene_cfg, image_dir, train_file, test_file, run_dir(scene, frontend, fraction)
 
 
 @app.command()
@@ -26,21 +39,75 @@ def split(scene: str) -> None:
 @app.command()
 def sfm(scene: str, frontend: str = "sift", fraction: float = 1.0) -> None:
     """Run an SfM front end (sift | superpoint_lightglue) on a training subset."""
-    raise NotImplementedError
+    import json 
+    from dataclasses import asdict
+    from splatbench.config import load_config
+    from splatbench.eval.test_poses import add_test_poses
+    from splatbench.sfm.registry import get_frontend
+
+    scene_cfg, image_dir, train_file, test_file, out = _run_inputs(scene, frontend, fraction)
+    fe = get_frontend(frontend, load_config(f"frontends/{frontend}"))
+    res = fe.run(image_dir, train_file.read_text().split(), out / "sfm")
+
+    ref_dir = image_dir.parent / "sparse" / "0"          # garden: the dataset's own model
+    align = add_test_poses(res.sparse_dir, ref_dir, test_file.read_text().split(),
+                           out / "gsplat_data" / "sparse" / "0")
+
+    stats = {**asdict(res), **align}
+    (out / "sfm" / "sfm_result.json").write_text(json.dumps(stats, indent=2, default=str))
+    print(stats)
+    
 
 
 @app.command()
 def train(
-    scene: str, frontend: str = "sift", fraction: float = 1.0, trainer: str = "gsplat"
+    scene: str, frontend: str = "sift", fraction: float = 1.0, trainer: str = "gsplat",
+    iterations: int = 0,
 ) -> None:
     """Train a Gaussian splat (gsplat | splatfacto) from an SfM reconstruction."""
-    raise NotImplementedError
+    from splatbench.config import load_config
+    from splatbench.splat.gsplat_trainer import train_gsplat
+
+    if trainer != "gsplat":
+        raise NotImplementedError(f"trainer {trainer!r} not set up")
+    _, image_dir, train_file, test_file, out = _run_inputs(scene, frontend, fraction)
+    cfg = load_config("splat")
+    if iterations:
+        cfg["iterations"] = iterations
+    print(train_gsplat(image_dir=image_dir, out_dir=out, cfg=cfg,
+                       train_file=train_file, test_file=test_file))
 
 
 @app.command()
 def evaluate(scene: str, frontend: str = "sift", fraction: float = 1.0) -> None:
-    """Compute SfM metrics and PSNR/SSIM/LPIPS on held-out views."""
-    raise NotImplementedError
+    """Collect SfM stats and gsplat's test-view metrics into eval/metrics.json."""
+    import json
+
+    _, _, _, _, out = _run_inputs(scene, frontend, fraction)
+
+    sfm_stats = json.loads((out / "sfm" / "sfm_result.json").read_text())
+
+    val_files = sorted((out / "splat" / "stats").glob("val_step*.json"))
+    if not val_files:
+        raise FileNotFoundError(f"no val_step*.json in {out / 'splat' / 'stats'}; run train first")
+    final = val_files[-1]                      # highest step: names are zero-padded, so sort works
+    img_stats = json.loads(final.read_text())
+
+    metrics = {
+        "scene": scene,
+        "frontend": frontend,
+        "fraction": fraction,
+        "eval_step": int(final.stem.removeprefix("val_step")) + 1,   # val_step0999 → 1000
+        **sfm_stats,
+        **img_stats,
+        "registered_frac": sfm_stats["num_registered"] / sfm_stats["num_input_images"],
+    }
+
+    eval_dir = out / "eval"
+    eval_dir.mkdir(parents=True, exist_ok=True)
+    (eval_dir / "metrics.json").write_text(json.dumps(metrics, indent=2, default=str))
+    print(metrics)
+
 
 
 if __name__ == "__main__":
