@@ -2,7 +2,6 @@
 
 import typer
 
-
 app = typer.Typer(no_args_is_help=True, help="SfM front end comparison for Gaussian Splatting.")
 
 
@@ -39,8 +38,9 @@ def split(scene: str) -> None:
 @app.command()
 def sfm(scene: str, frontend: str = "sift", fraction: float = 1.0) -> None:
     """Run an SfM front end (sift | superpoint_lightglue) on a training subset."""
-    import json 
+    import json
     from dataclasses import asdict
+
     from splatbench.config import load_config
     from splatbench.eval.test_poses import add_test_poses
     from splatbench.sfm.registry import get_frontend

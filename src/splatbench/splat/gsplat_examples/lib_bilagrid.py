@@ -258,7 +258,7 @@ class BilateralGrid(nn.Module):
             grid_Y (int): Defines grid height $H$.
             grid_W (int): Defines grid guidance dimension $L$.
         """
-        super(BilateralGrid, self).__init__()
+        super().__init__()
 
         self.grid_width = grid_X
         """Grid width. Type: int."""
@@ -427,7 +427,7 @@ class BilateralGridCP4D(nn.Module):
             init_noise_scale (float): The noise scale of the initialized factors.
             bound (float): The bound of the xyz coordinates.
         """
-        super(BilateralGridCP4D, self).__init__()
+        super().__init__()
 
         self.grid_X = grid_X
         """Grid width. Type: int."""

@@ -1,17 +1,15 @@
 import argparse
 import math
 import time
+from pathlib import Path
 
-import numpy as np
 import torch
 import torch.nn.functional as F
 import viser
-from pathlib import Path
 from gsplat.distributed import cli
 from gsplat.rendering import rasterization_2dgs
-
+from gsplat_viewer_2dgs import GsplatRenderTabState, GsplatViewer
 from nerfview import CameraState, RenderTabState, apply_float_colormap
-from gsplat_viewer_2dgs import GsplatViewer, GsplatRenderTabState
 
 
 def main(local_rank: int, world_rank, world_size: int, args):

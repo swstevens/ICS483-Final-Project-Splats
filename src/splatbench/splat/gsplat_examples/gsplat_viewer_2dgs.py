@@ -1,8 +1,9 @@
-import viser
+from collections.abc import Callable
 from pathlib import Path
 from typing import Literal
-from typing import Tuple, Callable
-from nerfview import Viewer, RenderTabState
+
+import viser
+from nerfview import RenderTabState, Viewer
 
 
 class GsplatRenderTabState(RenderTabState):
@@ -16,7 +17,7 @@ class GsplatRenderTabState(RenderTabState):
     far_plane: float = 1e2
     radius_clip: float = 0.0
     eps2d: float = 0.3
-    backgrounds: Tuple[float, float, float] = (0.0, 0.0, 0.0)
+    backgrounds: tuple[float, float, float] = (0.0, 0.0, 0.0)
     render_mode: Literal[
         "rgb", "depth(accumulated)", "depth(expected)", "alpha"
     ] = "rgb"

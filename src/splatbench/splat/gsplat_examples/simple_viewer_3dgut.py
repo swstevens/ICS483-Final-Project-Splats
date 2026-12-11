@@ -2,7 +2,6 @@ import argparse
 import math
 import os
 import time
-from typing import Tuple
 
 import imageio
 import nerfview
@@ -11,7 +10,6 @@ import torch
 import torch.nn.functional as F
 import tqdm
 import viser
-
 from gsplat._helper import load_test_data
 from gsplat.distributed import cli
 from gsplat.rendering import rasterization
@@ -122,7 +120,7 @@ def main(local_rank: int, world_rank, world_size: int, args):
 
     # register and open viewer
     @torch.no_grad()
-    def viewer_render_fn(camera_state: nerfview.CameraState, img_wh: Tuple[int, int]):
+    def viewer_render_fn(camera_state: nerfview.CameraState, img_wh: tuple[int, int]):
         width, height = img_wh
         c2w = camera_state.c2w
         K = camera_state.get_K(img_wh)

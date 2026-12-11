@@ -1,13 +1,13 @@
 import json
 import os
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import cv2
 import imageio.v2 as imageio
 import numpy as np
+import pycolmap
 import torch
 from PIL import Image
-import pycolmap
 from tqdm import tqdm
 from typing_extensions import assert_never
 
@@ -19,7 +19,7 @@ from .normalize import (
 )
 
 
-def _get_rel_paths(path_dir: str) -> List[str]:
+def _get_rel_paths(path_dir: str) -> list[str]:
     """Recursively get relative paths of files in a directory."""
     paths = []
     for dp, dn, fn in os.walk(path_dir):
@@ -343,9 +343,9 @@ class Dataset:
         self,
         parser: Parser,
         split: str = "train",
-        patch_size: Optional[int] = None,
+        patch_size: int | None = None,
         load_depths: bool = False,
-        image_names: Optional[list[str]] = None,
+        image_names: list[str] | None = None,
     ):
         self.parser = parser
         self.split = split
@@ -375,7 +375,7 @@ class Dataset:
     def __len__(self):
         return len(self.indices)
 
-    def __getitem__(self, item: int) -> Dict[str, Any]:
+    def __getitem__(self, item: int) -> dict[str, Any]:
         index = self.indices[item]
         image = imageio.imread(self.parser.image_paths[index])[..., :3]
         camera_id = self.parser.camera_ids[index]

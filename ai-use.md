@@ -973,3 +973,15 @@ The SSIM swap to torchmetrics is dropped; simple_trainer keeps `fused_ssim` unch
 **How I checked it:** Read the draft against hloc source at the pinned commit and the earlier smoke test. The assembled function hasn't been run yet.
 
 **Outcome:** The core pipeline is mine (from the demo); setup/fairness/return code shown by Claude. Pending test via the CLI.
+
+## [2026-12-10 22:00]
+
+**Context:** Testing my completed `hloc_learned.py` through the CLI (garden 10%); ruff question.
+
+**Prompt/request:** Check hloc_learned.py. Then: is it OK to run ruff `--fix --unsafe-fixes`?
+
+**What Claude did:** Reviewed the file (correct; ruff only flags import order; registry finds both front ends). Ran `splatbench sfm ... --frontend superpoint_lightglue --fraction 0.1`: 17/17 registered, 1.25 px, 5,235 points, 114 s, but alignment error median 4% / max 220% of extent (SIFT: 0.06% / 0.16%). Per-camera diagnosis: 4 cameras badly misplaced (DSC08071 2.20 with only 6 points, DSC08014/DSC07979 1.41, DSC08105 0.30); the other 13 at 1–8%. A single shared OPENCV camera with focal within 0.1% of the reference, so the code/settings are correct. Interpretation: weakly attached, wrongly posed cameras that registration count and reprojection error don't reveal; RANSAC alignment is still driven by the good cameras. Suggested a pose-accuracy metric (% of cameras within 5% of the reference) for the report, and a 50% run to tell a sparse-view effect from a settings issue (hloc verification defaults, 4096 vs 8192 keypoints). Ruff: run safe `--fix` on my code only, excluding vendored gsplat_examples; skip unsafe fixes (delete the unused `match` by hand).
+
+**How I checked it:** Ran the CLI on real data; computed per-camera centre errors against the reference model.
+
+**Outcome:** Front end works. Bad poses at 10% are under investigation.

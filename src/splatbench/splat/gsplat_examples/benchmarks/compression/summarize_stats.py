@@ -2,13 +2,12 @@ import json
 import os
 import subprocess
 from collections import defaultdict
-from typing import List
 
 import numpy as np
 import tyro
 
 
-def main(results_dir: str, scenes: List[str], stage: str = "compress"):
+def main(results_dir: str, scenes: list[str], stage: str = "compress"):
     print("scenes:", scenes)
 
     summary = defaultdict(list)
@@ -26,7 +25,7 @@ def main(results_dir: str, scenes: List[str], stage: str = "compress"):
             size = int(out.stdout)
             summary["size"].append(size)
 
-        with open(os.path.join(scene_dir, f"stats/{stage}_step29999.json"), "r") as f:
+        with open(os.path.join(scene_dir, f"stats/{stage}_step29999.json")) as f:
             stats = json.load(f)
             for k, v in stats.items():
                 summary[k].append(v)

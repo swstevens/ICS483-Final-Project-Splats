@@ -7,11 +7,10 @@ API: pycolmap 4.2.1 (align_reconstructions_via_proj_centers, Reconstruction.tran
 add_image_with_trivial_frame), https://colmap.github.io/pycolmap/pycolmap.html
 """
 
-import pycolmap
-import numpy as np
 from pathlib import Path
 
-
+import numpy as np
+import pycolmap
 
 
 def add_test_poses(sfm_dir: Path, ref_dir: Path, test_names: list[str], out_dir: Path,

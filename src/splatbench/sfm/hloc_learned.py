@@ -4,10 +4,11 @@ Geometric verification, triangulation and bundle adjustment are shared with the
 classical front end so only detection / description / matching differ.
 """
 
+import time
+from pathlib import Path
+
 import pycolmap
 from hloc import extract_features, match_features, pairs_from_exhaustive, reconstruction
-from pathlib import Path
-import time
 
 from splatbench.sfm.base import SfMResult
 

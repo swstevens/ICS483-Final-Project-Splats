@@ -2,15 +2,14 @@ import math
 import os
 import time
 from pathlib import Path
-from typing import Literal, Optional
+from typing import Literal
 
 import numpy as np
 import torch
 import tyro
+from gsplat import rasterization, rasterization_2dgs
 from PIL import Image
 from torch import Tensor, optim
-
-from gsplat import rasterization, rasterization_2dgs
 
 
 class SimpleTrainer:
@@ -163,7 +162,7 @@ def main(
     width: int = 256,
     num_points: int = 100000,
     save_imgs: bool = True,
-    img_path: Optional[Path] = None,
+    img_path: Path | None = None,
     iterations: int = 1000,
     lr: float = 0.01,
     model_type: Literal["3dgs", "2dgs"] = "3dgs",
