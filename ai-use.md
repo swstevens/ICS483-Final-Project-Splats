@@ -1009,3 +1009,27 @@ The SSIM swap to torchmetrics is dropped; simple_trainer keeps `fused_ssim` unch
 **How I checked it:** Reuses APIs verified earlier (align_reconstructions_via_proj_centers, both front ends). The reference command hasn't been run.
 
 **Outcome:** Pending; I'll add the reference command and work through the checklist.
+
+## [2026-12-11 — evening]
+
+**Context:** Wave 1 (garden, both front ends × 3 fractions, 30k steps) finished on the A100 (g3.large); results pulled with rsync. Earlier today: Claude set up SSH (installed the portal key as `~/.ssh/gpu_portal_ed25519`, added a `gpu-portal` host entry; the old IP was unreachable), gave the conda/nvcc setup for the box, the wave-1 run steps and the rsync include list; discussed phone-scene difficulty tiers (easy textured outdoor orbit / medium indoor low light / hard low-texture or reflective but still reconstructable at 100%). A separate Claude session on the box added the garden `reference:` key, a `_template.yaml` placeholder and `--save-steps` (final checkpoint only) to `gsplat_trainer.py`; Claude here confirmed both were correct.
+
+**Prompt/request:** The run finished and I'm running the rsync. Is that all that's left?
+
+**What Claude did:** Checked the pulled outputs (all 6 metrics.json + garden.log) and summarized them as a table. SIFT: PSNR 19.18 / 26.32 / 27.59 at 10/50/100% (27.6 is in line with published gsplat garden results, which validates the pipeline). Learned: 13.38 / 26.04 / 26.39, with alignment error median 71% at 10% (much worse than the local test's 4%; SfM isn't deterministic), so the test views were rendered from wrong poses. Timing: ~14–24 min per 30k run on g3.large; learned 100% SfM 35 min; wave ~3.5–4 h, so large is fine for wave 2. Remaining: stop the instance (check disk persistence first), commit/push the box edits and pull (local repo still lacks them), save results CSV, per-camera investigation of learned 10%.
+
+**How I checked it:** Read the pulled metrics.json files and garden.log.
+
+**Outcome:** Wave 1 done. Follow-ups pending.
+
+## [2026-12-11 — late]
+
+**Context:** The A100 box was closed before its edits were pushed, so they had to be redone locally; saving the garden results.
+
+**Prompt/request:** Put the box's changes into this repo (I'll commit) and make the garden CSV.
+
+**What Claude did:** File edits (bug/config fixes, re-applying what the box session had done): added `reference: data/raw/mipnerf360/garden/sparse/0` to `configs/scenes/mipnerf360_garden.yaml` (cli.py's `sfm` crashes with KeyError without it); added a `reference:` placeholder to `configs/scenes/_template.yaml`; added `--save-steps <iterations>` (final checkpoint only, for disk space) and a trailing comma to the trainer command in `gsplat_trainer.py`. Generated `results/garden.csv` (6 runs × 18 columns, from the six `eval/metrics.json` via a one-off pandas command; `sparse_dir` dropped). No new code files.
+
+**How I checked it:** ruff passes on gsplat_trainer.py; the garden config loads with the reference key; inspected the CSV header and rows.
+
+**Outcome:** Applied; I'm committing them.

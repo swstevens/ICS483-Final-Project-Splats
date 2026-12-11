@@ -1,6 +1,7 @@
 # Copy to <scene_name>.yaml for each capture.
 name: CHANGE_ME
 source: data/raw/CHANGE_ME/   # video file or folder of photos
+reference: outputs/CHANGE_ME/reference/sift/model   # built by `splatbench reference <scene>`
 type: casual                  # casual | benchmark
 difficulty: easy              # easy | medium | hard
 notes:

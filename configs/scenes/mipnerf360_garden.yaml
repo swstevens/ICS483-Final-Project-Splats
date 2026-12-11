@@ -1,6 +1,7 @@
 # Control / sanity-check scene (Mip-NeRF 360). Swap for another 360 scene if preferred.
 name: mipnerf360_garden
 source: data/raw/mipnerf360/garden/images
+reference: data/raw/mipnerf360/garden/sparse/0   # dataset's own COLMAP model (test poses)
 type: benchmark
 difficulty: control
 notes:

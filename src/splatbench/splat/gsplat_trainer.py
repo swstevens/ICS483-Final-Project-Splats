@@ -50,7 +50,8 @@ def train_gsplat(
         "--test-list", str(test_file.resolve()),
         "--max-steps", str(cfg["iterations"]),
         "--eval-steps", str(cfg["iterations"]),
-        "--lpips-net", str(cfg["eval"]["lpips_net"])
+        "--save-steps", str(cfg["iterations"]),   # final checkpoint only (disk space)
+        "--lpips-net", str(cfg["eval"]["lpips_net"]),
     ]
     # TODO 4: subprocess.run(..., cwd=EXAMPLES, check=True)
     subprocess.run(cmd, cwd=EXAMPLES, check=True)
