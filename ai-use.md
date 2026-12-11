@@ -949,3 +949,27 @@ The SSIM swap to torchmetrics is dropped; simple_trainer keeps `fused_ssim` unch
 **How I checked it:** General COLMAP and iPhone camera knowledge; settings names not verified against iOS.
 
 **Outcome:** Pending captures.
+
+## [2026-12-10 21:25]
+
+**Context:** Learned front end (`src/splatbench/sfm/hloc_learned.py`, stub): hloc install and references.
+
+**Prompt/request:** Start the front-end code now so everything can run in one chunk from Friday. (Also: confirmed the local CLI check (`evaluate` wrote metrics.json) and asked whether the compute budget is enough: estimated 24–27 × 30k runs use roughly 50–70% of the budget; verify with tonight's timings.)
+
+**What Claude did:** Dry-run, then `uv sync --extra learned --extra splat --extra metrics` (14 packages added; torch/gsplat/fused-ssim unchanged). hloc's SuperPoint failed with `ModuleNotFoundError: SuperGluePretrainedNetwork` (a git submodule uv doesn't fetch); Claude fetched the exact pinned commit (magicleap/SuperGluePretrainedNetwork@ddcf11f, from hloc's tree at c13273bd) into `.venv/.../site-packages/third_party/` (venv only, so it must be repeated on the A100). Ran a smoke test in Claude's scratchpad following hloc's `demo.ipynb`: garden 10% → 17/17 registered, 1.28 px, 4,714 points, so hloc 1.5 works with pycolmap 4.2.1. Read `hloc/reconstruction.py`: it writes the largest model into sfm_dir and returns None on failure. Gave references (demo.ipynb cells 3/7/9 at the pinned commit), a mapping table from my `ColmapSift.run` to hloc calls, and fairness settings: `camera_mode=SINGLE` + `image_options={"camera_model": ...}` (the default made 17 cameras), switch the yaml's `pairs` to exhaustive, and note in the report SuperPoint 4096 vs SIFT 8192 keypoints.
+
+**How I checked it:** Ran hloc end to end on real data; read hloc source at the pinned commit.
+
+**Outcome:** Pending; I'm deciding whether to write `run()` from the references or get the syntax.
+
+## [2026-12-10 21:45]
+
+**Context:** `hloc_learned.py`: my draft of `run()` from hloc's demo.ipynb (imports, paths, extract/pairs/match/reconstruct).
+
+**Prompt/request:** Which import is needed; what do the demo's `images`/`references` map to; is this it, or am I missing something?
+
+**What Claude did:** Gave the imports (`pycolmap`; hloc's `extract_features`, `match_features`, `pairs_from_exhaustive`, `reconstruction`). Mapped the demo's `images` → `image_dir`, `references` → `image_list`, and output paths under `out_dir`. Reviewed my draft: line 27 `cfg["superpoint_max"]` is a KeyError (use `extract_features.confs[feat["hloc_conf"]]`; same for the matcher). Showed the missing plumbing as code: Path/mkdir, deleting stale features.h5/matches.h5 (hloc reuses existing features), seed, timing; fairness args to `reconstruction.main` (`camera_mode=SINGLE`, `image_options={"camera_model": ...}`); None check and `SfMResult` return with `sparse_dir=sfm_dir` (hloc already writes the largest model there). Reminded me to set `pairs: exhaustive` in the yaml.
+
+**How I checked it:** Read the draft against hloc source at the pinned commit and the earlier smoke test. The assembled function hasn't been run yet.
+
+**Outcome:** The core pipeline is mine (from the demo); setup/fairness/return code shown by Claude. Pending test via the CLI.
