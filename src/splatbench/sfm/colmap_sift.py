@@ -108,6 +108,7 @@ class ColmapSift:
         ext.max_image_size = feat["max_image_size"]
         ext.sift.max_num_features = feat["max_num_features"]
         ext.sift.domain_size_pooling = feat["domain_size_pooling"]
+        ext.num_threads = feat.get("num_threads", -1)    # -1 = all cores
         reader = pycolmap.ImageReaderOptions()
         reader.camera_model = cfg["camera_model"]
         mode = pycolmap.CameraMode.SINGLE if cfg["single_camera"] else pycolmap.CameraMode.AUTO

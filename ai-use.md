@@ -1069,3 +1069,135 @@ The SSIM swap to torchmetrics is dropped; simple_trainer keeps `fused_ssim` unch
 **How I checked it:** Subagent quoted Tables 2/3/5 verbatim; other parts were summarized. I need to verify the numbers against the PDF before citing.
 
 **Outcome:** Informational; charts to be built in my analysis notebook.
+
+## [2026-12-11 — late, 5]
+
+**Context:** Planning how to close the SP+LG gap vs Meza et al. (garden 100%: 26.39 vs 27.58 dB).
+
+**Prompt/request:** How important is the gap? Would fixing it mean a full rerun, and could it run locally? Keep it in the wave-2 backlog; do we just need another config file?
+
+**What Claude did:** Assessed importance as moderate: it doesn't affect the internal ablation comparison or the SIFT reproduction, but it weakens the "recreation" claim and leaves an opening to blame the 10% fold on configuration. Pointed to my own data (SP+LG reprojection 1.51 vs SIFT 1.21 px, fewer points) and hypothesized keypoint localization precision. A rerun is only garden SP+LG × 3 (~1.5–2 A100 h), folded into wave 2. Locally, SfM fits but only 10% training fits in 6 GB (50/100% peaked ~7.6–9.2 GB per garden.log), so proposed a local 50% SfM-only check of reprojection error/point count before spending A100 time. Implementation: a new `superpoint_lightglue_meza.yaml`, a registry alias for the same class, and making `hloc_learned.py` apply yaml overrides (deepcopy the hloc preset, then set max_keypoints/resize_max), since the current code ignores those yaml keys. Added a "Wave 2 backlog" section to `docs/scratch/schedule.md` (also lists the extra-fraction SfM sweep).
+
+**How I checked it:** Memory figures from garden.log; code paths from registry.py and hloc_learned.py.
+
+**Outcome:** Backlogged for wave 2; reading their repo comes first.
+
+## [2026-12-11 — late, 6]
+
+**Context:** Preparing the Meza-settings variant of the learned front end (wave 2 backlog).
+
+**Prompt/request:** Make the config file, registry alias and override change.
+
+**What Claude did:** File edit (bug fix): `hloc_learned.py` now deep-copies the hloc preset and applies the yaml's `max_keypoints` and `resize_max` (they were previously ignored); also deep-copies the matcher preset. Verified that with the current yaml the result equals the preset (no behaviour change for existing runs) and that ruff passes. Did not create the new `superpoint_lightglue_meza.yaml` or the registry alias: AGENTS.md limits edits to fixes of my own code, and the yaml's values depend on reading Meza et al.'s settings first. Showed both in chat instead.
+
+**How I checked it:** ruff, and a preset-equality check in the venv.
+
+**Outcome:** Override fix applied by Claude; I'll add the yaml and registry line once I know their settings.
+
+## [2026-12-11 — late, 7]
+
+**Context:** Backlog item 2: SfM-only sweep to locate where each front end breaks between 10% and 50% of views.
+
+**Prompt/request:** On to the next point.
+
+**What Claude did:** Read `splits.py` and `ablation.yaml`: fractions must be 1/integer and subsets must nest, so e.g. 0.2 can't be added alongside 0.5 without breaking the nesting assert. Recommended a standalone SfM-only script instead of the split/CLI path. Showed suggested code in chat for `scripts/sweep_fractions.py` (new analysis code, for me to write): train pool as in splits.py, strides 10/8/6/5/4/3 (17–54 images), 5 repeats per stride × front end, calls the registered front ends directly, computes the alignment-free pairwise relative-rotation error vs the garden reference, records registered/reproj/median error/fraction of pairs >5°/runtime, rewrites `results/fraction_sweep.csv` after every run. Est. ~1.5 h locally. Flagged a seed inconsistency (SIFT reads `cfg.get("seed")`, hloc hardcodes 0) and how to vary seeds per repeat, or else report repeats as same-seed nondeterministic. Suggested the notebook plot (fraction of bad pairs vs image count per front end with min–max shading).
+
+**How I checked it:** Read splits.py's constraints; the script reuses APIs verified earlier. The script hasn't been run.
+
+**Outcome:** Pending; I'll write the script and decide on seeds.
+
+## [2026-12-11 — late, 8]
+
+**Context:** Backlog item 3: phone captures and frame extraction.
+
+**Prompt/request:** Set up the phone-scene path; how long should videos be, and what were the difficulty tiers?
+
+**What Claude did:** Config edits to `configs/scenes/_template.yaml`: split the raw capture (`video:`) from the frames folder (`source:`), since every command reads `source` as an image directory; changed `extract.max_side` 1600 → 0 (native), because gsplat's data_factor 4 would otherwise train at ~400 px. Showed suggested code in chat (new code, for me to write): `extract_frames` (ffmpeg subprocess, fps + scale filters, `-q:v 2` JPG, clears old frames; cites ffmpeg-filters docs) and the `extract` CLI command reading fps/max_side from the yaml. Advised ~90 s per scene at 2 fps (~180 frames, matching garden's 185 so the 10% subset is ~16 frames), one slow full loop, and a local 100% SfM check before wave 2. Restated tiers: easy textured outdoor / medium indoor / hard low-texture or reflective but reconstructable.
+
+**How I checked it:** Confirmed ffmpeg is installed and that split/sfm read `scene_cfg["source"]` as an image folder. The frames code hasn't been run.
+
+**Outcome:** Template edits applied by Claude (pending my approval); frames/extract code for me to write.
+
+## [2026-12-11 — late, 9]
+
+**Context:** The local fraction sweep locked up the machine (out of memory).
+
+**Prompt/request:** "That memlocked my computer."
+
+**What Claude did:** Debugged: the machine had rebooted; the CSV kept the 5 finished SIFT 17-image runs; the log stopped during SIFT feature extraction on the first 21-image subset. Measured one 21-image SIFT SfM in a separate process under an 8 GB systemd memory cap (scratchpad probe script, not in the repo): peak ~8 GB, completed (21/21, 0.88 px). Cause: COLMAP extracts on all 16 threads, each decoding a full-res 17 MP image, on a 15 GB machine with desktop apps. Suggested relaunching the sweep under `systemd-run --user --scope -p MemoryMax=10G -p MemorySwapMax=0` and adding `ext.num_threads = feat.get("num_threads", -1)` plus `num_threads: 4` in sift.yaml (verified the pycolmap 4.2.1 attribute exists); doesn't change the features.
+
+**How I checked it:** Peak RSS measured under the cap; confirmed `FeatureExtractionOptions.num_threads` exists.
+
+**Outcome:** Pending; I'll apply the thread limit and relaunch under the cap.
+
+## [2026-12-11 — late, 10]
+
+**Context:** Making the sweep safe to run locally; phone capture trajectory.
+
+**Prompt/request:** Make the thread-limit fixes and get the sweep running. Does a capture have to be a full circle, or can it be a half circle?
+
+**What Claude did:** File edits (authorized fix): `colmap_sift.py` sets `ext.num_threads = feat.get("num_threads", -1)`; `sift.yaml` adds `num_threads: 4`. Re-measured one 21-image SIFT run: peak 2.6 GB (was ~8 GB), still 21/21. Relaunched the sweep under a 10 GB systemd memory cap. Noted a separate ruff finding: `match` is unused in `colmap_sift.run`, so the yaml's ratio_test/cross_check aren't applied (pycolmap defaults are used). Capture advice: a half arc is fine for the pipeline (test frames lie on the path); a full loop tests loop-closure/ambiguity failures and is comparable to garden, while an arc tests drift. Recommended a full loop for easy and what's practical for the others, keeping ~180 frames, and recording the trajectory in the scene notes.
+
+**How I checked it:** Peak RSS measured under the cap; sweep confirmed running with its first result row written.
+
+**Outcome:** Fix applied; sweep running.
+
+## [2026-12-11 — late, 11]
+
+**Context:** Final phone capture checklist before filming.
+
+**Prompt/request:** Back to the phone recordings and settings.
+
+**What Claude did:** Gave a capture checklist: iPhone 13 settings (Most Compatible, 4K30, HDR Video off, Lock Camera on to stop automatic lens switching, 1× only, plain Video mode, Keep Originals on transfer; noted the built-in app's stabilization can't be disabled and should be listed as a limitation); filming technique (AE/AF lock, landscape, slow even walk at 2–3 m, even light, no moving objects, ~90 s, 2 takes); the three-scene plan with path shapes; and the post-capture check (extract → split → SIFT 100% locally → reference).
+
+**How I checked it:** Not yet checked (based on Claude's knowledge of iOS camera settings; I'll confirm against my phone's settings menus).
+
+**Outcome:** Pending capture.
+
+## [2026-12-11 — late, 12]
+
+**Context:** Second machine hang during the sweep; exporting phone captures; portal disk space.
+
+**Prompt/request:** Another lockup. I filmed three scenes (outside; garage; room with a semi-repeating duvet and a shiny pie dish), 2:30–3:00, landscape. How do I export them, and how do I manage file sizes on the portal (garden used ~8 GB)?
+
+**What Claude did:** Debugged from the system journal: not memory (the sweep stayed under its cap, no OOM kill); KDE's idle timer suspended the laptop at 14:09 and the NVIDIA driver failed to resume (NVRM GSP errors), so the machine hung. Relaunched the sweep wrapped in `systemd-inhibit --what=sleep:idle` plus the memory cap, after saving the 22 finished rows as `results/fraction_sweep_partial_run1.csv` and the old log as `sweep_run1.log`. Advised `fps: 1.0` for 2.5–3 min videos (~150–180 frames, matching garden). Export: USB plus Dolphin with "Keep Originals", or LocalSend with "All Photos Data"; store under `data/raw/phone/` (gitignored). Sizes: garden's 8 GB was mostly checkpoints (~1.5 GB per run at 6.2M Gaussians) plus the 3.2 GB dataset. Suggested uploading only extracted frames, not videos, and a `rm -rf .../splat/ckpts` line after evaluate in run_all.sh (optionally keeping one checkpoint for a demo).
+
+**How I checked it:** journalctl (suspend at 14:09:27, NVRM errors at resume), du on the garden data, num_GS from garden.csv. Sizes for phone scenes are estimates.
+
+**Outcome:** Sweep relaunched; export and run_all change are mine to do.
+
+## [2026-12-11 — late, 13]
+
+**Context:** Phone scene configs and frame extraction code, before wave 2.
+
+**Prompt/request:** Check and clean up my scene yamls; check the frames/extract code.
+
+**What Claude did:** Review and tidy (formatting/config fixes): renamed `phone_easy copy 2.yaml` → `phone_hard.yaml` (the scene name comes from the filename); set phone_hard's `materials` to my description (semi-repeating duvet, reflective pie dish); added missing trailing newlines; restored the module docstring in `frames.py` with the ffmpeg-filters doc citations; `ruff --fix` sorted two import blocks in cli.py. Verified all three yamls load with name/video/source/reference consistent; tested `extract_frames` on a synthetic 6 s 4K video (6 frames at fps 1, native 3840×2160; 1600×900 with max_side 1600); confirmed the `extract` CLI is registered. Flagged: easy's object/location placeholders; medium says "plant, indoor dim" though I described a garage; all trajectories say "full loop ~2:45"; `run_all.sh` still lacks the resume-skip and checkpoint-cleanup lines; two pre-existing long lines in cli.py.
+
+**How I checked it:** ruff, config load assertions, synthetic-video extraction test.
+
+**Outcome:** Tidy-ups applied by Claude; notes and run_all.sh are mine to finish.
+
+## [2026-12-11 — late, 14]
+
+**Context:** Preparing the phone scenes for wave 2.
+
+**Prompt/request:** run_all changes and raw videos are in; run extract/split. (Also: the point is imperfect inputs.)
+
+**What Claude did:** Fixed indentation of the `tag=` line in run_all.sh (syntax OK). Found the videos at `data/raw/phone_*.MOV` (not `data/raw/phone/*.mov`) and pointed the yamls' `video:` there. Verified the videos with ffprobe (H.264, 3840×2160, 30 fps, 164–170 s). Ran `extract` + `split` for all three: 164/170/168 frames; train 143–148 / 72–74 / 15; test 21–22. Quick blur check (variance of Laplacian on 960 px greyscale, done in the terminal): no outliers in easy, 2 in hard, 8 in medium; medium is dim/low-detail overall (81 MB of frames). Explained that the 100% check is a minimum-quality gate, not a quality bar. Started a 100% SIFT check for all three in the background (memory cap 6 GB, sleep inhibited); noted it will fail at the test-pose alignment step because the reference models don't exist yet, and the SfM model is read directly.
+
+**How I checked it:** ffprobe, extract/split output, blur statistics.
+
+**Outcome:** Frames and splits ready; SIFT check running.
+
+## [2026-12-11 — late, 15]
+
+**Context:** Local minimum-quality check for the phone scenes before wave 2.
+
+**Prompt/request:** Check the results (and asked what "alignment" referred to).
+
+**What Claude did:** Explained the second half of `sfm`: Sim(3) alignment of the training model to the scene's reference, then inserting test cameras with reference poses (`add_test_poses`). It fails until `reference` has been built, which is expected for this check. Read each SIFT 100% model directly: easy 143/143, 0.82 px, 157k points; medium 148/148, 1.10 px, 58k points; hard 147/147, 0.96 px, 120k points. Focal length 3197–3206 px in all three (consistent lens). Cautioned that full registration doesn't prove correct poses (the garden 10% fold also registered everything) and that `agreement.json` from `reference` is the real check. Recommended building the references on the box first (SP+LG on ~170 frames is slow locally), then committing, rsyncing frames/splits and launching wave 2. Also noted the first SP+LG sweep run at 17 images did not fold (0 bad pairs, median relative rotation 0.83° vs SIFT ~0.07°), so the fold varies from run to run.
+
+**How I checked it:** pycolmap reads of the three models; sweep.log rows.
+
+**Outcome:** All three scenes pass; next is commit, push and the A100 session.

@@ -48,6 +48,15 @@ you) and on any evening where a step finishes early, so it is mostly drafted by 
 project slips, the levers are: one fewer phone scene, or the SfM-only fallback, not cutting into
 the other report.
 
+## Wave 2 backlog
+
+- **SP+LG settings gap vs Meza et al.** (garden 100%: 26.39 vs their 27.58 dB; SIFT reproduces at 27.59 vs 27.62).
+  1. Read their SuperPoint/LightGlue/mapper settings (github.com/jhacsonmeza/sfm-benchmark-nvs) vs hloc's `superpoint_max` / `superpoint+lightglue`; also check hloc's geometric-verification defaults vs pycolmap's.
+  2. Add `configs/frontends/superpoint_lightglue_meza.yaml` + registry alias `"superpoint_lightglue_meza": HlocSuperPointLightGlue`; make `hloc_learned.py` apply yaml overrides (deepcopy preset, then `max_keypoints`, `resize_max`, ...).
+  3. Local SfM-only check at 50% (~12 min): does reprojection error drop toward SIFT's ~1.1–1.2 px and point count rise?
+  4. If yes: add `superpoint_lightglue_meza` to wave 2 for garden (3 runs, ~1.5–2 A100 h). If no: report the gap as a limitation (keypoint localization hypothesis).
+- **Extra-fraction SfM-only sweep** (15/20/30% × ~5 repeats, both front ends) to locate the 10% fold; runs locally, no training.
+
 ## Risks
 
 - **Alignment + test poses (Fri) is the riskiest step.** Not working by Fri night → fallback.

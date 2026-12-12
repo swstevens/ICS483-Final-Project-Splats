@@ -2,7 +2,6 @@
 
 import typer
 
-
 app = typer.Typer(no_args_is_help=True, help="SfM front end comparison for Gaussian Splatting.")
 
 
@@ -19,9 +18,17 @@ def _run_inputs(scene: str, frontend: str, fraction: float):
 
 
 @app.command()
-def extract(scene: str, fps: float = 2.0, max_side: int = 1600) -> None:
-    """Extract frames from a raw capture into data/frames/<scene>."""
-    raise NotImplementedError
+def extract(scene: str) -> None:
+    """Extract frames from a raw capture into the scene's `source` folder."""
+    from splatbench.config import load_config
+    from splatbench.data.frames import extract_frames
+    from splatbench.paths import ROOT
+
+    scene_cfg = load_config(f"scenes/{scene}")
+    ex = scene_cfg.get("extract", {})
+    frames = extract_frames(ROOT / scene_cfg["video"], ROOT / scene_cfg["source"],
+                            fps=ex.get("fps", 2.0), max_side=ex.get("max_side", 0))
+    print(f"{len(frames)} frames -> {scene_cfg['source']}")
 
 
 @app.command()
@@ -44,8 +51,8 @@ def sfm(scene: str, frontend: str = "sift", fraction: float = 1.0) -> None:
 
     from splatbench.config import load_config
     from splatbench.eval.test_poses import add_test_poses
-    from splatbench.sfm.registry import get_frontend
     from splatbench.paths import ROOT
+    from splatbench.sfm.registry import get_frontend
 
 
     scene_cfg, image_dir, train_file, test_file, out = _run_inputs(scene, frontend, fraction)

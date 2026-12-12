@@ -1,0 +1,15 @@
+name: phone_medium
+video: data/raw/phone_medium.MOV
+source: data/frames/phone_medium
+reference: outputs/phone_medium/reference/sift/model
+type: casual
+difficulty: medium
+notes:
+  object: "plant"                  # what's in the middle
+  location: "indoor, dim"
+  materials: "textured"
+  device: "iPhone 13, 1x, 4K30, Most Compatible, AE/AF lock"
+  trajectory: "full loop, ~2:45"
+extract:
+  fps: 1.0
+  max_side: 0

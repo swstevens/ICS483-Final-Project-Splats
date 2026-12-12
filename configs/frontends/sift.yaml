@@ -4,6 +4,7 @@ feature:
   max_num_features: 8192
   max_image_size: 1600
   domain_size_pooling: false
+  num_threads: 4          # extraction threads; all 16 peaked ~8 GB RAM locally (use -1 on the A100)
 matching:
   strategy: exhaustive   # sequential suits video captures; exhaustive for small/unordered sets
   overlap: 10

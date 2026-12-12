@@ -4,6 +4,7 @@ Geometric verification, triangulation and bundle adjustment are shared with the
 classical front end so only detection / description / matching differ.
 """
 
+import copy
 import time
 from pathlib import Path
 
@@ -31,8 +32,12 @@ class HlocSuperPointLightGlue:
         sfm_dir = out_dir / "sfm"
         features = out_dir / "features.h5"
         matches = out_dir / "matches.h5"
-        feature_conf = extract_features.confs[feat["hloc_conf"]]
-        matcher_conf = match_features.confs[match["hloc_conf"]]
+        # Start from the hloc preset, then apply the yaml's values (deepcopy: confs is shared
+        # module state, editing it in place would change the preset for later calls).
+        feature_conf = copy.deepcopy(extract_features.confs[feat["hloc_conf"]])
+        feature_conf["model"]["max_keypoints"] = feat["max_keypoints"]
+        feature_conf["preprocessing"]["resize_max"] = feat["resize_max"]
+        matcher_conf = copy.deepcopy(match_features.confs[match["hloc_conf"]])
 
         extract_features.main(feature_conf, image_dir, image_list=image_list, feature_path=features)
         pairs_from_exhaustive.main(sfm_pairs, image_list=image_list)

@@ -1,6 +1,7 @@
 # Copy to <scene_name>.yaml for each capture.
 name: CHANGE_ME
-source: data/raw/CHANGE_ME/   # video file or folder of photos
+video: data/raw/CHANGE_ME.mov        # raw capture (input to `splatbench extract`)
+source: data/frames/CHANGE_ME        # extracted frames: what split/sfm/train/reference read
 reference: outputs/CHANGE_ME/reference/sift/model   # built by `splatbench reference <scene>`
 type: casual                  # casual | benchmark
 difficulty: easy              # easy | medium | hard
@@ -11,4 +12,4 @@ notes:
   device: ""                  # phone model, lens, resolution
 extract:
   fps: 2.0
-  max_side: 1600
+  max_side: 0        # 0 = keep native resolution (record 4K; training uses data_factor 4 → ~960 px)
