@@ -1201,3 +1201,39 @@ The SSIM swap to torchmetrics is dropped; simple_trainer keeps `fused_ssim` unch
 **How I checked it:** pycolmap reads of the three models; sweep.log rows.
 
 **Outcome:** All three scenes pass; next is commit, push and the A100 session.
+
+## [2026-12-11 — late, 16]
+
+**Context:** Building the phone references locally.
+
+**Prompt/request:** "Let's build."
+
+**What Claude did:** Started `splatbench reference` for the three phone scenes in the background (memory cap, sleep inhibited). The SIFT reference for phone_easy finished (164 frames, 0.83 px). Found the GPU in an error state (`nvidia-smi` ERR!, `torch.cuda.is_available()` False), likely left over from the failed resume earlier; hloc silently falls back to the CPU (~3 s per SuperPoint image), so the SP+LG reference (≈13k exhaustive pairs per scene) would take hours. The sweep's SP+LG runs are also on the CPU (still valid, slower). Laid out options: stop the local references and build them on the A100 (recommended), let them run locally, or reboot (kills the sweep).
+
+**How I checked it:** nvidia-smi, a torch CUDA check, extraction progress in the log.
+
+**Outcome:** Waiting on my decision.
+
+## [2026-12-11 — late, 17]
+
+**Context:** Status of the sweep and reference builds with the GPU down.
+
+**Prompt/request:** Status check.
+
+**What Claude did:** Reported: sweep 35/60. All SIFT runs clean (0 bad pairs at 17–54 images). SP+LG at 17 images folded in 3 of 5 repeats (44%, 51%, 74% of pairs >5°) vs 0/5 for SIFT. On the CPU, the reference SP+LG matching ran at ~4.8 s/pair (≈17 h for phone_easy alone) and the remaining SP+LG sweep at ~4.7 s/pair (≈15–20 h). Recommended stopping both, saving the sweep CSV, rebooting to reset the GPU, relaunching the sweep for SP+LG only at strides 8/6/5/4/3 into a separate CSV (a one-line change to my script), then rebuilding references on the GPU.
+
+**How I checked it:** sweep.log rows; tqdm rates in the logs; nvidia-smi.
+
+**Outcome:** Waiting on my go-ahead to stop the jobs and reboot.
+
+## [2026-12-11 — late, 18]
+
+**Context:** Moving the remaining work (references, wave 2, rest of the sweep) to the GPU portal; wanted runnable scripts.
+
+**Prompt/request:** Run everything on the portal if it fits in ~7 h; make sure I have script files to run instead of typing commands.
+
+**What Claude did:** Stopped the local CPU-bound sweep and reference jobs (it started them); saved the 35 sweep rows to `results/fraction_sweep_sift_full_splg17.csv`. While checking the trainer for the phone layout, found and fixed a bug in `gsplat_trainer.py`: the PNG cache was `image_dir.parent/images_4_png`, which for phone scenes is a single `data/frames/images_4_png` shared by all three; gsplat's `_resize_image_folder` skips existing files by name and all phone frames are named `frame_%05d`, so later scenes would have trained on the first scene's images. It's now `image_dir.parent/f"{image_dir.name}_{factor}_png"` (garden's path unchanged; verified, nothing contaminated). Estimated portal time at ~10–11 h for everything (references ~1.5–2 h, 18 runs ~7–8 h, sweep ~0.5–1 h), noting that resume-skip makes a second session safe, and that building references and the sweep locally after a reboot would cut the portal to ~7–8 h. Showed three scripts in chat (new code, for me to save): `portal_setup.sh` (idempotent version of last session's working setup: uv, Miniforge + cuda124 env, uv sync with arch 8.0, SuperGlue submodule at ddcf11f, smoke tests), `wave2.sh` (GPU assert, input checks, references unless agreement.json exists, run_all, optional sweep, timestamps), and `sync_portal.sh` (rsync push of frames/splits/garden images; pull of outputs without checkpoints/h5/db/png caches, results and logs). Noted the edits sweep_fractions.py needs for an SP+LG-only remainder.
+
+**How I checked it:** Read gsplat's colmap.py resize logic (skip-if-exists by filename); ruff passed; printed resulting cache paths. The setup commands were recovered from the earlier session where they worked. The new scripts haven't been run.
+
+**Outcome:** Bug fix applied by Claude; scripts for me to save and run.

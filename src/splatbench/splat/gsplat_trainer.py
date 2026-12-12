@@ -25,7 +25,10 @@ def train_gsplat(
     # TODO 2: symlink data_dir/images and data_dir/images_4 to the scene's raw folders
     #         (image_dir and its sibling), and data_dir/images_4_png to a shared per-scene
     #         folder that you create first
-    shared_png = image_dir.parent / f"images_{cfg['data_factor']}_png"  # one per scene, reused
+    # One cache per scene, named after the frame folder: garden → garden/images_4_png (unchanged),
+    # phone_easy → data/frames/phone_easy_4_png. A shared name would mix scenes, since gsplat
+    # skips PNGs that already exist by filename and every phone scene has frame_00001.jpg, ...
+    shared_png = image_dir.parent / f"{image_dir.name}_{cfg['data_factor']}_png"
     shared_png.mkdir(exist_ok=True)
 
     links = {
