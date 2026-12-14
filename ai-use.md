@@ -1237,3 +1237,171 @@ The SSIM swap to torchmetrics is dropped; simple_trainer keeps `fused_ssim` unch
 **How I checked it:** Read gsplat's colmap.py resize logic (skip-if-exists by filename); ruff passed; printed resulting cache paths. The setup commands were recovered from the earlier session where they worked. The new scripts haven't been run.
 
 **Outcome:** Bug fix applied by Claude; scripts for me to save and run.
+
+## [2026-12-11 — evening]
+
+**Context:** First wave-2 results (phone_easy) and viewing a trained splat.
+
+**Prompt/request:** Where did the pulled files go? I want to view/download the phone_easy 100% splat.
+
+**What Claude did:** Ran the location checks on the laptop: all 6 phone_easy runs present (273 files), SSH alias points at the right box. Summarized phone_easy: reference agreement 164/164 both front ends, median 0.03%; at 100% SIFT 30.19 dB vs SP+LG 29.54; at 10% SIFT registered only 8/15 (15.5 dB) while SP+LG registered 15/15 correctly (19.4 dB), the reverse of garden. Explained that no checkpoint exists because the run_all.sh `rm` line (added for disk space) deletes it after evaluate; showed the gsplat simple_viewer commands (correct folder: gsplat_examples). Briefly started a retrain of phone_easy SIFT 100% on the box over SSH to recover a checkpoint, then stopped it at my objection; confirmed wave 2 was unaffected. Pointed to the existing fly-through video `splat/videos/traj_29999.mp4`.
+
+**How I checked it:** find/du on the laptop; ssh hostname; metrics.json values; process list on the box.
+
+**Outcome:** Results in hand; deciding whether to retrain one run for an interactive viewer.
+
+## [2026-12-12 — morning]
+
+**Context:** Wave 2 deleting trained models; I want every model on my laptop.
+
+**Prompt/request:** Retrain phone_easy SIFT 100% and download it; in future, every run's model must be pulled to the laptop instead of lost.
+
+**What Claude did:** Acknowledged that its earlier `rm -rf .../splat/ckpts` suggestion in run_all.sh caused the loss (the trade-off was buried). Restarted the phone_easy SIFT 100% retrain on the box with an automatic download when done. Without stopping wave 2, set up: (1) a box watcher (`~/ckpt_keep/watch.sh`, not in the repo) that hard-links each new checkpoint into `~/ckpt_keep/` so run_all's rm can't destroy it; (2) a laptop puller (scratchpad script, under systemd-inhibit) that rsyncs each checkpoint older than 1 min into `outputs/<scene>/<fe>/frac_XXX/splat/ckpts/ckpt_29999_rank0.pt`, then deletes it on the box and leaves a `.pulled` marker. Saved a standing memory: never delete trained checkpoints for disk space; move them to the laptop. An early attempt to replace the watcher killed its own SSH session via a pkill pattern match; training was unaffected.
+
+**How I checked it:** Process lists on both machines.
+
+**Outcome:** Models from phone_medium SIFT 50% onward will be kept; already-lost models (phone_easy ×5, phone_medium SIFT 100%) need ~9-min retrains each.
+
+## [2026-12-12 — morning, 2]
+
+**Context:** Recovering the models lost before checkpoint preservation was in place.
+
+**Prompt/request:** Queue the lost retrains after wave 2 finishes.
+
+**What Claude did:** Checked on the box that all six affected runs (phone_easy sift 10/50%, SP+LG 10/50/100%; phone_medium sift 100%) still have `gsplat_data/sparse/0` and metrics, so only `train` is needed. Installed and started `~/ckpt_keep/retrain_queue.sh` on the box (not in the repo): it waits for wave2_seq.sh (PID 2408) to exit, then trains each run that has no kept/pulled model, waits for the watcher's hard link, and removes the original ckpts folder to protect the box's ~8 GB of free disk. The laptop puller downloads each model. `evaluate` is not rerun, so the original metrics.json files stay.
+
+**How I checked it:** Existence checks over SSH; queue process confirmed running.
+
+**Outcome:** Queued; ~6 × 9 min after wave 2 ends.
+
+## [2026-12-12 — night]
+
+**Context:** Monitoring wave 2 and the model recovery.
+
+**Prompt/request:** Pull again; open the phone_easy viewer; how to zoom.
+
+**What Claude did:** Started gsplat's `simple_viewer.py` locally for phone_easy SIFT 100% (4.3M Gaussians, ~2.9 GB GPU) and opened it in the browser; explained the viser controls (scroll, WASD/QE, arrows). Ran `sync_portal.sh pull` and summarized phone_medium: no folds (max alignment error 0.7%); SIFT ahead at 10% (20.2 vs 18.9 dB) and 100% (30.05 vs 27.98), tie at 50%; flagged SP+LG 100% < 50% as likely training variance. Found the retrain queue had started early because the box session had restarted wave 2 under a new process for medium/hard; left the retrains running in parallel with phone_hard (independent runs, disk checked). All six retrains finished; all 12 phone_easy + phone_medium models are on the laptop. phone_hard reference agrees (168/168 both front ends, median 0.04%); its runs are in progress.
+
+**How I checked it:** pull_ckpts.log, metrics.json files, box logs and disk over SSH.
+
+**Outcome:** Models preserved; waiting on phone_hard.
+
+## [2026-12-12 — early morning]
+
+**Context:** Wave 2 finished.
+
+**Prompt/request:** (Continuation of monitoring; no new request.)
+
+**What Claude did:** Confirmed all 18 phone runs have metrics and all 18 models are on the laptop (`outputs/phone_*/*/frac_*/splat/ckpts/ckpt_29999_rank0.pt`). Final `sync_portal.sh pull`. Summarized phone_hard: reference agreement 168/168, median 0.04%; no folds; SIFT ahead at every fraction (10%: 22.26 vs 21.25 dB; 50%: 30.91 vs 25.53; 100%: 33.94 vs 29.31). Stopped its own helper processes (laptop puller, box watcher; sleep inhibitor released; ~/ckpt_keep empty). Generated `results/all_runs.csv` (24 runs × 18 columns: garden + 3 phone scenes) from all metrics.json via a one-off pandas command.
+
+**How I checked it:** Counted metrics and checkpoints; process lists on both machines.
+
+**Outcome:** All runs and models available locally; the portal box is idle.
+
+## [2026-12-12 09:00]
+
+**Context:** Milestone submission and first read of all 24 results (results/all_runs.csv).
+
+**Prompt/request:** What to submit for the milestone; walk through the results; why SIFT wins; how the results relate to real-time multi-camera capture; whether more training is needed.
+
+**What Claude did:** Read the assignment doc and listed milestone/final deliverables (repo link, results ZIP, models not submitted). Summarized PSNR/pose/point-count patterns across scenes and flagged anomalies (phone_medium SP+LG 100% < 50%; phone_hard SP+LG 50%). Explained why SIFT can win (sub-pixel localization, COLMAP tuned for SIFT) and flagged a confound: SIFT 8192 vs SuperPoint 4096 keypoints. Explained how fixed calibrated rigs differ (no per-frame SfM; view count still matters) and suggested an optional oracle-pose 10% experiment; advised the current results are sufficient. Stopped Claude's leftover background wait loop.
+
+**How I checked it:** Numbers read from all_runs.csv and the frontend yamls; literature references flagged "verify before citing".
+
+**Outcome:** Decided not to train more; moving to analysis with existing results.
+
+## [2026-12-12 09:40]
+
+**Context:** Checking the two anomalous results and setting up the final report.
+
+**Prompt/request:** Check the phone_medium SP+LG 100% and phone_hard SP+LG 50% anomalies; build a CVPR LaTeX skeleton (Overleaf) for me to write the report in.
+
+**What Claude did:** Compared per-view PSNR and render strips. Found a floater in medium SP+LG 100%; for hard SP+LG 50%, a phase-correlation check showed a ~0.84 px render offset. Ran a shift-corrected PSNR diagnostic over all 24 runs (results/shift_corrected_psnr.csv, one-off command). Built report/ from the official CVPR author kit (github.com/cvpr-org/author-kit, 7f4a6a1): main.tex, section files with TODO comments listing points and numbers (no prose), tables generated from the result CSVs, hand-filled scene/front-end/Meza tables, figure strips from existing renders; zipped as report_overleaf.zip.
+
+**How I checked it:** Viewed the render strips; brace balance, citation keys and figure paths checked by script. Local pdflatex is not set up, so the PDF build has not been tested yet (Overleaf).
+
+**Outcome:** Skeleton to be written in by me; all prose is mine. Meza numbers to verify against the PDF.
+
+## [2026-12-12 09:55]
+
+**Context:** Consolidating results for review.
+
+**Prompt/request:** Compile all results and analyses into one markdown file to review and discuss.
+
+**What Claude did:** Wrote docs/results.md: setup, scene and reference tables, all 24 runs, SfM stats, Meza comparison, fold/sweep/failure-mode/anomaly/shift-corrected analyses, findings, caveats, open questions and a file index. Numbers taken from the result CSVs, metrics.json and agreement.json; derived differences computed by hand and spot-checked.
+
+**How I checked it:** Not yet checked by me; I'll review it against the CSVs.
+
+**Outcome:** Working document for discussion; not report text.
+
+## [2026-12-12 10:05]
+
+**Context:** Planning the final report.
+
+**Prompt/request:** What from the proposal can be reused in the final paper.
+
+**What Claude did:** Read docs/proposal.pdf and mapped each proposal section to report sections (intro, methods table, data, experiments setup, related work), listing what needs updating (tense, hardware, dropped nerfstudio comparator, typos) and noting that proposal Table 1 was AI-generated and needs disclosure if reused.
+
+**How I checked it:** Against the proposal text and the rubric.
+
+**Outcome:** Pending; I'll decide what to carry over.
+
+## [2026-12-12 10:15]
+
+**Context:** Report skeleton.
+
+**Prompt/request:** Update the template with the proposal-reuse plan.
+
+**What Claude did:** Added "FROM PROPOSAL" comment notes to the intro, related work, data, methods and experiments section files, and converted proposal Table 1 (originally AI-generated, per the proposal) into report/tables/pipeline_concepts.tex, included in Methods. Rebuilt report_overleaf.zip.
+
+**How I checked it:** Brace balance and file includes checked by script; not compiled.
+
+**Outcome:** Applied.
+
+## [2026-12-13 — intro planning]
+
+**Context:** Report introduction.
+
+**Prompt/request:** How to turn the proposal's problem section into a finished study's introduction, weaving in background and results.
+
+**What Claude did:** Explained the CVPR introduction structure (context → gap → approach → findings → contributions), how a proposal's questions become claims, where background vs results belong (intro vs Related Work vs Experiments), tense conventions, and a sentence-by-sentence map of my proposal §1. Offered three candidate headline framings with a recommendation. No report prose written.
+
+**How I checked it:** Against the rubric (Introduction: problem/importance, overview of results).
+
+**Outcome:** Pending; I'll draft the introduction.
+
+## [2026-12-13 — skeleton trim]
+
+**Context:** Report length (target 4-6 pages).
+
+**Prompt/request:** Paper won't be near 8 pages; 4-6 at most.
+
+**What Claude did:** Trimmed the skeleton: commented out (not deleted) the scene thumbnails, Meza/SfM-stats/shift-corrected tables and the hard/floater strips; merged the keypoint row into the concepts table; combined the fold plot and phone-easy strip into one failure figure; added a PSNR-vs-fraction placeholder and per-section word targets (~1,500 words total). Rezipped for Overleaf.
+
+**How I checked it:** Brace balance and list of live includes checked by script; not compiled.
+
+**Outcome:** Applied.
+
+## [2026-12-13 — intro draft review]
+
+**Context:** Report introduction, first draft (mine).
+
+**Prompt/request:** Check flow and whether anything is missing.
+
+**What Claude did:** Reviewed my draft: structure (5 parts vs 3), a duplicate bullet list, a leftover proposal paragraph, missing citations and gap statement, technical wording (SfM estimates poses, it doesn't reconstruct images; "learning" vs SfM), tense/voice consistency, setup details that belong in Experiments; gave a sentence-to-paragraph reorganization map. No prose written for me.
+
+**How I checked it:** Not yet; will revise the draft.
+
+**Outcome:** Pending revision.
+
+## [2026-12-13 — methods]
+
+**Context:** Report Methods section.
+
+**Prompt/request:** Methods plan; whether a pipeline diagram exists; a TikZ diagram in a scratch file; explanation of the Sim(3) alignment to the reference.
+
+**What Claude did:** Outlined the Methods paragraphs against the rubric. Confirmed no diagram existed. Wrote docs/scratch/pipeline_tikz.tex (AI-written TikZ figure, two rows of boxes; not compiled locally). Explained the Sim(3) alignment and test-pose insertion as implemented in src/splatbench/eval/test_poses.py.
+
+**How I checked it:** Diagram not yet compiled (Overleaf); explanation checked against the code.
+
+**Outcome:** I'll paste the diagram into the report and adapt it.

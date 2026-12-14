@@ -1,0 +1,23 @@
+\section{Introduction}
+\label{sec:intro}
+% LENGTH TARGET: ~250-300 words, 3 short paragraphs:
+%   (1) context + gap  (2) approach + 2-3 findings with numbers, pointing to Fig.~\ref{fig:teaser}  (3) 3 contribution bullets
+%   (or one closing sentence instead of bullets if space is tight). The notes below are a menu, not a checklist.
+% FROM PROPOSAL (docs/proposal.pdf): Section 1 "Problem & Motivation" -> paragraphs 1-2 nearly as-is.
+%   Turn its questions ("Will these findings hold up? How do they change as input views decrease?") into statements + answers.
+%   Fix typos: "3DS" -> "3D", "fort he", "recent finding", "SfM architecture". Plan tense -> past/present; use "we".
+% Rubric (6 pts): problem + importance (3), overview of key results (3).
+% Suggested flow (~1 column):
+%  1. Context: Gaussian splatting \cite{kerbl20233dgs} needs camera poses, usually from SfM (COLMAP \cite{schoenberger2016sfm}).
+%  2. Why it matters: casual phone captures, and the longer-term goal of multi-camera capture rigs:
+%     how many views does a reliable reconstruction need, and does the feature front end change that?
+%  3. Gap: Meza et al. \cite{meza2026benchmarking} benchmark front ends while varying keypoints per image,
+%     always using all views. We vary the number of views instead.
+%  4. What we did (one sentence) and what we found (results in brief, with numbers).
+%  5. Contributions list (CVPR convention), e.g.:
+%     - reproduction of the Meza et al. garden SIFT baseline;
+%     - a view-count ablation of classical vs learned front ends on a benchmark scene and 3 casual captures;
+%     - analysis of two distinct sparse-view failure modes (fold vs under-registration);
+%     - evidence that test-pose precision accounts for much of the dense-view PSNR gap.
+%  Reference the teaser: Fig.~\ref{fig:teaser}.
+\TODO{Introduction}

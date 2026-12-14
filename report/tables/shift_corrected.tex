@@ -1,0 +1,22 @@
+% AUTO-GENERATED from results/shift_corrected_psnr.csv (10 px border crop; global 2D shift via phase correlation).
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrrr}
+\toprule
+Scene & Views & \multicolumn{2}{c}{Raw PSNR} & \multicolumn{2}{c}{Shift-corrected}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+ & & SIFT & SP+LG & SIFT & SP+LG\\
+\midrule
+Garden & 50\% & 26.50 & 26.20 & 26.69 & 27.23\\
+ & 100\% & 27.76 & 26.53 & 28.08 & 28.19\\
+Phone-easy & 50\% & 29.59 & 28.53 & 29.78 & 29.21\\
+ & 100\% & 30.64 & 29.94 & 30.72 & 30.25\\
+Phone-medium & 50\% & 29.33 & 29.40 & 29.48 & 30.35\\
+ & 100\% & 30.31 & 27.98 & 30.37 & 29.68\\
+Phone-hard & 50\% & 31.10 & 25.55 & 32.70 & 32.58\\
+ & 100\% & 34.10 & 29.32 & 34.15 & 32.62\\
+\bottomrule
+\end{tabular}
+\caption{TODO: caption. Diagnostic only: removes a per-view global image shift, not a full pose correction.}
+\label{tab:shift}
+\end{table}

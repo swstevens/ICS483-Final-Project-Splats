@@ -1,0 +1,29 @@
+\section{Data}
+\label{sec:data}
+% LENGTH TARGET: ~150 words + the scene table.
+% FROM PROPOSAL (docs/proposal.pdf): Section 3 "Data & Resources": reuse "difficulty varies by object type, location and material"
+%   and "Mip-NeRF 360 as a control / sanity check against a baseline". Update: 3 scenes (not 5); describe each.
+%   Its hardware sentence (RTX 3070 / 2070 Super / Colab) is out of date -> rewrite in Experiments setup (A100 portal).
+% Rubric (6 pts): source and size (3), preprocessing (3). Not a standard CVPR section, but graded here.
+% Points:
+%  - Mip-NeRF 360 garden \cite{barron2022mipnerf360}: 185 images, 5187x3361; dataset COLMAP model = reference poses.
+%  - 3 casual iPhone 13 captures: 4K30 H.264, ~165 s each, 1x lens, AE/AF lock, hand-held loop/arc around a central object.
+%    easy = outdoor; medium = dim garage with a plant (8 blurry frames flagged); hard = bedroom, semi-repeating duvet + reflective pie dish.
+%  - Preprocessing: ffmpeg frame extraction at 1 fps -> 164/170/168 frames at 3840x2160; blur check;
+%    test split = every 8th frame (Mip-NeRF 360 protocol); nested training subsets at strides 1/2/10 (100/50/10%).
+%  - Reference poses for phone scenes: SfM on all frames with both front ends; agreement median 0.03-0.09% of scene extent,
+%    100% of cameras within 5% (outputs/phone_*/reference/agreement.json).
+%  - Training resolution: gsplat data factor 4 -> ~960x540 (phone), ~1297x840 (garden). Note: do not compare PSNR across scenes.
+\input{tables/scenes}
+% Figure: one thumbnail per scene.
+% CUT for length (4-6 pages): scene thumbnails. Restore if space allows.
+% \begin{figure}[t]
+% \centering
+% \includegraphics[width=.49\linewidth]{scene_mipnerf360_garden.jpg}\hfill
+% \includegraphics[width=.49\linewidth]{scene_phone_easy.jpg}\\[2pt]
+% \includegraphics[width=.49\linewidth]{scene_phone_medium.jpg}\hfill
+% \includegraphics[width=.49\linewidth]{scene_phone_hard.jpg}
+% \caption{\TODO{caption.} Garden, phone-easy (top); phone-medium, phone-hard (bottom).}
+% \label{fig:scenes}
+% \end{figure}
+\TODO{Data}

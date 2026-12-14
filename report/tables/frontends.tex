@@ -1,0 +1,20 @@
+% Settings from configs/frontends/*.yaml and src/splatbench/sfm/*.py (2026-12-12).
+% NOTE: SIFT matching uses pycolmap defaults (the yaml's ratio_test/cross_check are not passed through).
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lll}
+\toprule
+ & SIFT (classical) & SP+LG (learned) \\
+\midrule
+Detector/descriptor & COLMAP SIFT & SuperPoint (hloc \texttt{superpoint\_max}) \\
+Max.\ keypoints     & 8192 & 4096 \\
+Extraction size     & longest side 1600 px & longest side 1600 px \\
+Matcher             & NN + ratio test, cross-check & LightGlue \\
+Pairs               & exhaustive & exhaustive \\
+Mapper              & COLMAP incremental & COLMAP incremental (via hloc) \\
+Camera model        & OPENCV, shared intrinsics & OPENCV, shared intrinsics \\
+\bottomrule
+\end{tabular}
+\caption{TODO: caption.}
+\label{tab:frontends}
+\end{table}

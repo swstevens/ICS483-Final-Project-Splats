@@ -1,0 +1,78 @@
+\section{Experiments}
+\label{sec:experiments}
+% LENGTH TARGET: ~450-550 words + main table, PSNR plot, failure figure.
+%   Fold the reproduction, pose analysis and limitations into short paragraphs; numbers in text, not extra tables.
+% FROM PROPOSAL (docs/proposal.pdf): Section 4 "Evaluation Plan": its four questions map onto the subsections below:
+%   "How good is the final splat?" -> Main results; "How well did the front end do?" -> Pose accuracy;
+%   "How does it change due to ablation?" -> Front end vs number of views; "Compared to prior work?" -> Reproduction.
+%   Reuse its metric descriptions (PSNR/SSIM/LPIPS; % registered, reprojection error) in Setup.
+% Rubric (18 pts): setup (6), comparisons/ablations/visualizations (6), analysis incl. failure modes (6).
+
+\subsection{Setup}
+% Hardware: SfM + training on an NVIDIA A100 (20 GB vGPU slice); fraction sweep SfM on a laptop (CPU SIFT).
+% Metrics: PSNR, SSIM \cite{wang2004ssim}, LPIPS-VGG \cite{zhang2018lpips} on held-out test views.
+% Runs: 4 scenes x 2 front ends x 3 fractions = 24, one run each. ~20 min per 30k-iteration training run.
+\TODO{Setup}
+
+\subsection{Reproducing the benchmark baseline}
+% Garden, 100%: SIFT 27.59 vs Meza 27.71 (reproduced, different splat back end); SP+LG 26.39 vs 27.58 (gap; see limitations).
+% CUT for length -> state key numbers in text: \input{tables/meza_comparison}
+\TODO{Reproduction}
+
+\subsection{Front end versus number of views}
+\input{tables/results_main}
+% FIGURE (TODO, from your notebook): PSNR vs fraction, one panel per scene, one line per front end.
+\begin{figure}[t]
+\centering
+\fbox{\parbox[c][4cm][c]{.9\linewidth}{\centering \TODO{PSNR vs.\ fraction plot (figures/psnr_vs_fraction.pdf)}}}
+% Replace the \fbox line with: \includegraphics[width=\linewidth]{psnr_vs_fraction.pdf}
+\caption{\TODO{caption.}}
+\label{fig:psnr}
+\end{figure}
+% Points:
+%  - 50-100%: SIFT ahead or tied on all scenes (+0.7 to +4.6 dB at 100%); medium 50% is a tie.
+%  - 100->50% costs <= ~1.3 dB for most runs; 50->10% costs 7-15 dB: the breaking point lies between 50% and 10%.
+%  - 10%: scene-dependent (garden SIFT +5.8; phone-easy SP+LG +3.9; medium/hard SIFT +1.0-1.3).
+\TODO{Main results}
+
+\subsection{Pose accuracy and point clouds}
+% CUT for length -> state key numbers in text: \input{tables/sfm_stats}
+% Points: SIFT alignment error 2-7x lower at 50-100%; SP+LG reprojection error higher (e.g. 1.48 vs 0.82 px phone-easy);
+% SP+LG point clouds sparser (hard 43k vs 120k at 100%), plausibly a weaker 3DGS initialization.
+% Optional figure: 3D points vs PSNR scatter.
+% CUT for length -> state key numbers in text: \input{tables/shift_corrected}
+% Diagnostic: removing a per-view global 2D shift (phase correlation) closes most of SP+LG's 50-100% deficit
+% (SP+LG ties or leads in 4/8 cases). Median render offset: SP+LG up to 0.84 px vs SIFT 0.02-0.20 px (hard).
+% Interpretation: SIFT's advantage is largely pose precision feeding the test-pose alignment, not splat quality.
+% Caveat: crude proxy (no rotation/parallax); proper fix = test-time pose optimization.
+\TODO{Pose analysis}
+
+\subsection{Failure modes}
+% (a) Fold, garden SP+LG 10%: 8/17 cameras rigidly rotated ~46 deg; 99/136 pairs > 5 deg (SIFT 0/136);
+%     sweep: SP+LG folds in 3/5 repeats at 17 views, SIFT 0/5 (and 0/30 from 17-54 views).
+%     Likely ambiguous / repeated structure (cite doppelganger work).
+% ONE combined figure (column width): (a) fold camera plot, (b) phone-easy 10% under-registration strip.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{garden_frac010_cameras.png}\\
+{\small (a) Garden, 10\%: SP+LG cameras vs.\ reference (fold).}\\[4pt]
+\includegraphics[width=\linewidth]{easy_frac010_strip.jpg}\\
+{\small (b) Phone-easy, 10\%: ground truth, SIFT, SP+LG.}
+\caption{\TODO{caption.} Two sparse-view failure modes.}
+\label{fig:failures}
+\end{figure}
+% (b) Under-registration, phone-easy SIFT 10%: only 8/15 views registered; SP+LG registers all 15 and wins by 3.9 dB.
+% (c) Sub-pixel test-pose offset, phone-hard 50% -> TEXT ONLY: renders look alike but every view is 3-8 dB lower for SP+LG
+%     (high-frequency duvet texture amplifies a ~0.8 px offset). Figure cut for length: figures/hard_frac050_strip.jpg
+% (d) Floater, phone-medium SP+LG 100% (< its own 50% run) -> TEXT ONLY, one sentence.
+%     Figure cut for length: figures/medium_splg_floater_strip.jpg
+\TODO{Failure modes}
+
+\subsection{Limitations}
+% - One training run per configuration; the sweep shows SfM itself varies between repeats -> treat < ~0.5 dB as ties.
+% - Unequal keypoint budgets (8192 vs 4096).
+% - SP+LG garden result 1.2 dB below Meza et al.; cause not isolated (settings? keypoint localization?).
+% - Different splat back end from Meza et al. (3DGS vs Mip-Splatting).
+% - Only 3 casual scenes, one device; PSNR not comparable across scenes (different resolutions/content).
+% - No oracle-pose control, so view count and pose failure are not separated at 10%.
+\TODO{Limitations}

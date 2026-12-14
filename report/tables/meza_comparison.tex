@@ -1,0 +1,18 @@
+% Meza et al. numbers as read from the arXiv HTML (v2). VERIFY against the PDF before submitting:
+%   Table 3: standard COLMAP (SIFT), 8192 kpts, garden = 27.71
+%   Table 5: SIFT+LightGlue, 8192 kpts, garden = 27.62
+%   Table 5: SuperPoint+LightGlue, 4096 kpts, garden = 27.58
+% They render with Mip-Splatting; we use gsplat 3DGS (30k iters, data factor 4).
+\begin{table}[t]
+\centering\footnotesize
+\begin{tabular}{lcc}
+\toprule
+Garden, 100\% views & Meza \etal~\cite{meza2026benchmarking} & Ours \\
+\midrule
+SIFT (COLMAP)             & 27.71 & 27.59 \\
+SuperPoint + LightGlue    & 27.58 & 26.39 \\
+\bottomrule
+\end{tabular}
+\caption{TODO: caption. PSNR (dB). Different splatting back ends (Mip-Splatting vs.\ 3DGS).}
+\label{tab:meza}
+\end{table}

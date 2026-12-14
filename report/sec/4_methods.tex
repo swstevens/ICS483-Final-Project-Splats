@@ -1,0 +1,35 @@
+\section{Methods}
+\label{sec:methods}
+% LENGTH TARGET: ~300 words + the concepts table. Fewer subsections: pipeline / front ends / test poses + splatting / alternatives (1-2 sentences).
+% FROM PROPOSAL (docs/proposal.pdf): Section 2 "Proposed Approach" paragraph -> Methods intro (past tense).
+%   nerfstudio was planned as a comparator but not used -> move to "alternatives considered" with one sentence why.
+%   Proposal Table 1 -> tables/pipeline_concepts.tex (covers the "course concepts" rubric points).
+\input{tables/pipeline_concepts}
+% Rubric (18 pts): approach + justification (6), alternatives + course concepts (6), visuals (6).
+%
+% \subsection{Pipeline}  -> FIGURE: pipeline diagram (TODO: draw, e.g. in draw.io / TikZ; not yet made).
+%   frames -> training subset -> SfM front end -> Sim(3) alignment to reference -> insert test poses -> gsplat -> metrics.
+%   Justify: same mapper (COLMAP incremental) for both, so only features + matching differ.
+%
+% \subsection{SfM front ends}  -> \input{tables/frontends}
+%   SIFT via pycolmap; SuperPoint + LightGlue via hloc \cite{sarlin2019hloc}. Exhaustive pairs for both.
+%   State the keypoint budget difference (8192 vs 4096) and why (standard presets; matches Meza et al.).
+%   Course concepts: feature detection/description, matching + ratio test, RANSAC \cite{fischler1981ransac},
+%   epipolar geometry, triangulation, bundle adjustment, camera model/intrinsics.
+%
+% \subsection{Test-pose registration}
+%   Training-only SfM has an arbitrary similarity frame -> Sim(3) fit of camera centres to the reference model,
+%   then test cameras inserted with reference poses. Alignment error = median/max camera-centre error, % of scene extent.
+%   Why: evaluates on identical held-out views across front ends and fractions.
+%
+% \subsection{Gaussian splatting}
+%   gsplat \cite{ye2024gsplat} simple_trainer (3DGS \cite{kerbl20233dgs}): 30k iterations, data factor 4, defaults otherwise;
+%   initialized from the SfM point cloud.
+%
+% \subsection{Pose metric without alignment}
+%   Pairwise relative-rotation error vs reference; fraction of pairs > 5 deg. Used for the fold analysis and the sweep.
+%
+% \subsection{Alternatives considered}
+%   nerfstudio splatfacto \cite{tancik2023nerfstudio}; Mip-Splatting (Meza's back end); sequential vs exhaustive matching;
+%   oracle/reference poses (future work); test-time pose optimization (future work).
+\TODO{Methods}

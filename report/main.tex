@@ -1,0 +1,48 @@
+% ICS 483 final report. Based on the official CVPR author kit:
+% https://github.com/cvpr-org/author-kit (commit 7f4a6a1, CVPR 2027 template)
+% Skeleton only: headings, TODO notes (as % comments and red \TODO{} markers) and
+% auto-generated tables. All prose is to be written by the author.
+
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+%%%%%%%%% PAPER TYPE
+\usepackage{cvpr}              % camera-ready style (course report: not anonymous)
+% \usepackage[review]{cvpr}    % review version (line numbers, anonymous)
+
+\input{preamble}
+\usepackage{booktabs}          % \toprule etc. in tables/*.tex
+\graphicspath{{figures/}}
+
+\definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
+\usepackage[pagebackref,breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
+
+\def\confName{CVPR}
+\def\confYear{2027}
+
+%%%%%%%%% TITLE
+% TODO: working title; e.g. something naming the two axes (front end x view count) and casual capture.
+\title{\TODO{Title}}
+
+%%%%%%%%% AUTHORS
+\author{Shea Stevens\\
+\TODO{affiliation}\\
+{\tt\small \TODO{email}}
+}
+
+\begin{document}
+\maketitle
+\input{fig/teaser}
+\input{sec/0_abstract}
+\input{sec/1_intro}
+\input{sec/2_related}
+\input{sec/3_data}
+\input{sec/4_methods}
+\input{sec/5_experiments}
+\input{sec/6_conclusion}
+{
+    \small
+    \bibliographystyle{ieeenat_fullname}
+    \bibliography{references}
+}
+
+\end{document}

@@ -1,0 +1,26 @@
+% AUTO-GENERATED from results/all_runs.csv (2026-12-12). Regenerate rather than hand-edit numbers.
+
+\begin{table*}[t]
+\centering\small
+\begin{tabular}{ll ccc ccc ccc}
+\toprule
+ & & \multicolumn{3}{c}{10\% views} & \multicolumn{3}{c}{50\% views} & \multicolumn{3}{c}{100\% views}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(lr){9-11}
+Scene & Front end & Reg. & PSNR$\uparrow$ & LPIPS$\downarrow$ & Reg. & PSNR$\uparrow$ & LPIPS$\downarrow$ & Reg. & PSNR$\uparrow$ & LPIPS$\downarrow$\\
+\midrule
+Garden & SIFT & 17/17 & \textbf{19.18} & \textbf{0.330} & 81/81 & \textbf{26.32} & \textbf{0.124} & 161/161 & \textbf{27.59} & \textbf{0.103}\\
+ & SP+LG & 17/17 & 13.38 & 0.590 & 81/81 & 26.04 & 0.131 & 161/161 & 26.39 & 0.119\\
+\midrule
+Phone-easy & SIFT & 8/15 & 15.53 & 0.469 & 72/72 & \textbf{29.04} & \textbf{0.083} & 143/143 & \textbf{30.19} & \textbf{0.072}\\
+ & SP+LG & 15/15 & \textbf{19.42} & \textbf{0.263} & 72/72 & 28.09 & 0.090 & 143/143 & 29.54 & 0.078\\
+\midrule
+Phone-medium & SIFT & 14/15 & \textbf{20.21} & \textbf{0.335} & 74/74 & 29.21 & \textbf{0.126} & 148/148 & \textbf{30.05} & \textbf{0.117}\\
+ & SP+LG & 15/15 & 18.89 & 0.352 & 74/74 & \textbf{29.33} & 0.127 & 148/148 & 27.98 & 0.129\\
+\midrule
+Phone-hard & SIFT & 15/15 & \textbf{22.26} & \textbf{0.177} & 74/74 & \textbf{30.91} & \textbf{0.064} & 147/147 & \textbf{33.94} & \textbf{0.052}\\
+ & SP+LG & 15/15 & 21.25 & 0.186 & 74/74 & 25.53 & 0.095 & 147/147 & 29.31 & 0.066\\
+\bottomrule
+\end{tabular}
+\caption{TODO: caption. Reg.\ = registered / input training images. Bold = better front end per scene and fraction. SSIM in the CSV.}
+\label{tab:main}
+\end{table*}

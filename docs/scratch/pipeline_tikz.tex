@@ -1,0 +1,33 @@
+% Pipeline diagram (TikZ), column width. Paste the figure block where you want it (e.g. sec/4_methods.tex).
+% Needs these two lines in the preamble (preamble.tex or main.tex, before hyperref):
+%   \usepackage{tikz}
+%   \usetikzlibrary{positioning,arrows.meta}
+% Not compiled locally: check it in Overleaf. Two rows of three boxes so it fits one column (~8.3 cm).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  box/.style={draw, rounded corners=2pt, align=center, minimum width=2.25cm, minimum height=0.85cm, fill=gray!8},
+  fe/.style={box, fill=cvprblue!18, draw=cvprblue, thick},
+  arr/.style={-{Stealth[length=4pt]}, thick},
+  node distance=0.45cm
+]
+  % Row 1
+  \node[box] (frames) {Frames\\(video $\rightarrow$ 1 fps)};
+  \node[box, right=of frames] (subset) {Training subset\\100 / 50 / 10\%};
+  \node[fe,  right=of subset] (front) {SfM front end\\\textbf{SIFT} or \textbf{SP+LG}};
+  % Row 2
+  \node[box, below=0.6cm of front] (align) {Sim(3) align to\\reference + test poses};
+  \node[box, left=of align] (train) {3DGS training\\(gsplat, 30k it.)};
+  \node[box, left=of train] (eval) {Test-view metrics\\PSNR / SSIM / LPIPS};
+
+  \draw[arr] (frames) -- (subset);
+  \draw[arr] (subset) -- (front);
+  \draw[arr] (front) -- (align);
+  \draw[arr] (align) -- (train);
+  \draw[arr] (train) -- (eval);
+\end{tikzpicture}
+\caption{TODO: caption. Only the highlighted stage differs between runs; the COLMAP mapper, alignment, training and evaluation are shared.}
+\label{fig:pipeline}
+\end{figure}
