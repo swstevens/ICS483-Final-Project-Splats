@@ -26,4 +26,14 @@
 % \caption{\TODO{caption.} Garden, phone-easy (top); phone-medium, phone-hard (bottom).}
 % \label{fig:scenes}
 % \end{figure}
-\TODO{Data}
+
+Comparison is based on 3 scenes of varying difficulty. Difficulty varies by object type, lighting, and material. These three scenes were captured using an iPhone 13 at 4K/30\,fps, $\sim$165\,s each. Videos were taken by walking in a loop or arc around a central object. They are as follows:
+\begin{itemize}
+  \item \textbf{easy}: outdoor
+  \item \textbf{medium}: a dim garage with a plant
+  \item \textbf{hard}: a bedroom with a semi-repeating duvet pattern and a reflective pie dish
+\end{itemize}   
+
+A public benchmark scene (Mip-NeRF 360~\cite{barron2022mipnerf360}) named Garden was used as a control to confirm the pipeline created for this project performs similarly to Meza \etal~\cite{meza2026benchmarking}. See Tab.~\ref{tab:scenes}.
+
+In order to feed a video into the model for training, the videos must be preprocessed. Mip-NeRF 360 comes preprocessed. Videos are first converted by extracting frames with ffmpeg at 1\,fps, resulting in $\sim$167 frames at $3840{\times}2160$. In order to evaluate the model, every 8th image is held out. This stays in line with Mip-NeRF 360's dataset protocol, so that comparisons between our own test scenes and the control are consistent. For each of the image subsets, a similar evenly spaced stride was used on the remaining images, so that $10\% \subset 50\% \subset 100\%$. Reference poses for the phone scenes were created using SfM on all frames with both front ends. Their median disagreement is 0.03--0.09\% of the scene size. Finally, images were downsampled $4{\times}$, to $\sim$$960{\times}540$ (phone) and $\sim$$1297{\times}840$ (Garden). 

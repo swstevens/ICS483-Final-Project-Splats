@@ -8,5 +8,5 @@
 %  - Result 1: SIFT reproduces Meza et al. on garden (27.59 vs 27.71 dB) and leads at 50-100% views.
 %  - Result 2: at 10% the failure is scene-dependent: SP+LG folds on garden; SIFT drops 7/15 views on phone-easy.
 %  - Result 3: much of SIFT's dense-view lead is test-pose precision (shift-corrected diagnostic).
-\TODO{Abstract}
+This paper discusses which SfM front end to use for Gaussian splatting from casual, potentially sparse, captures. In this study, we compare SIFT vs. SuperPoint+LightGlue (SP+LG) in three cases: 100\%, 50\%, and 10\% of the training views of Mip-NeRF 360 garden and 3 iPhone-captured scenes, 24 splats in total. SIFT reproduces Meza \etal on Garden (27.59 vs.\ 27.71 dB) and matches or beats SP+LG at 50--100\% views. At 10\% the failure is scene-dependent: SP+LG folds on Garden; SIFT drops 7/15 views on Phone-easy. Much of SIFT's dense-view lead appears to reflect closer agreement with the SIFT-based test poses rather than better splats.
 \end{abstract}

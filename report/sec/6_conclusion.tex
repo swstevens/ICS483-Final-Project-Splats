@@ -6,4 +6,4 @@
 %   two sparse-view failure modes; evaluation sensitive to test-pose precision.
 % Future work: oracle / calibrated-rig poses to separate view count from pose failure; test-time pose optimization;
 %   equal keypoint budgets; multiple seeds; toward real-time multi-camera capture with feed-forward or dynamic splatting.
-\TODO{Conclusion}
+We compared SIFT and SP+LG front ends for Gaussian splatting from casual captures as the number of training views decreases. With dense views, SIFT matches or beats SP+LG. With sparse views, we see different failures for each case: SP+LG placing cameras confidently in the wrong positions or SIFT failing to register some views. With many views, SIFT is the safer choice. With few, neither is reliable. Future work should focus on test-time pose optimization and known camera poses at low view counts, which corresponds to calibrated multi-camera capture.

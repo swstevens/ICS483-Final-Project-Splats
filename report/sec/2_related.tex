@@ -4,7 +4,7 @@
 % FROM PROPOSAL (docs/proposal.pdf): the annotated references (Meza, Kerbl, Schoenberger, Lindenberger) are seeds
 %   for four paragraphs; add a "how we differ" sentence to each.
 % Rubric (6 pts): summarize published work (3) AND compare it with your approach (3).
-% End each paragraph with how this work differs or builds on it.
+% End each paragraph with how this work differs or builds on Fit.
 %
 % \paragraph{Structure from motion.} COLMAP \cite{schoenberger2016sfm}; RANSAC \cite{fischler1981ransac}; hloc \cite{sarlin2019hloc}.
 % \paragraph{Local features.} SIFT \cite{lowe2004sift}; SuperPoint \cite{detone2018superpoint}; LightGlue \cite{lindenberger2023lightglue}.
@@ -15,4 +15,6 @@
 % \paragraph{Ambiguous structure / sparse views.} For the fold: duplicate structure / doppelgangers
 %   (verify + add: Heinly et al. ECCV 2014; Cai et al. ICCV 2023; Zach et al. CVPR 2010).
 %   Optional: sparse-view / feed-forward splatting (pixelSplat, MVSplat) as the alternative for few views.
-\TODO{Related work}
+Structure from Motion (SfM) recovers camera poses and a sparse point cloud from images, for which COLMAP~\cite{schoenberger2016sfm} is the most widely used pipeline. Its default front end, SIFT~\cite{lowe2004sift}, detects distinctive points that are rotation and scale invariant, and matches them by descriptor. Learned alternatives replace these stages with neural networks: SuperPoint~\cite{detone2018superpoint} for feature detection and description, and LightGlue~\cite{lindenberger2023lightglue} for matching these local features. The hloc toolbox~\cite{sarlin2019hloc} combines them with COLMAP's mapper. These methods are typically evaluated on intermediate steps (correct matches, accurate camera poses), while we test the accuracy of the final rendered scene.
+
+3D Gaussian Splatting~\cite{kerbl20233dgs} (3DGS) represents a scene as a series of ellipsoids and renders in real time. We use the gsplat implementation~\cite{ye2024gsplat}. Its quality depends on input photo quality, accurate camera poses, and coverage, which motivates benchmarking the SfM stage. Closest to ours, Meza \etal~\cite{meza2026benchmarking} compare classical, learned, and feed-forward network pose estimation for novel view synthesis on curated benchmark datasets. They find that using fewer features speeds up classical SfM while keeping pose accuracy high. Whereas Meza \etal reduce the number of features per image and always use all images, we reduce the number of images and include casual phone captures. 

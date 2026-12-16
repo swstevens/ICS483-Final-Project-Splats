@@ -20,4 +20,22 @@
 %     - analysis of two distinct sparse-view failure modes (fold vs under-registration);
 %     - evidence that test-pose precision accounts for much of the dense-view PSNR gap.
 %  Reference the teaser: Fig.~\ref{fig:teaser}.
-\TODO{Introduction}
+
+3D Gaussian Splatting~\cite{kerbl20233dgs} is a leading method for photoreal 3D reconstruction. This is largely due to its ability to render in real time. Structure from Motion (SfM) estimates the camera poses (and an initial 3D point cloud) from the images. In SfM, the front end is the first half of the pipeline, the part that works on raw images. It finds which points in different photos show the same 3D spot. Recent benchmarks in Meza \etal~\cite{meza2026benchmarking} compared these front ends' classical and learned features with curated datasets under ideal circumstances. Casual phone captures, which may or may not contain enough information to properly match, pose a larger challenge for the SfM~\cite{schoenberger2016sfm} architecture.
+
+% This paper compares against the results of Meza et al. (2026), which used a curated dataset, with real-world image data. We will focus on:
+% \begin{itemize}
+%   \item How these SfM applications hold up when training on casual phone recordings
+%   \item Comparison of different popular front-end methods for [xxx], particularly SIFT vs 
+%   \item How each method performs when input data is limited/restricted through holdouts
+% \end{itemize}
+24 runs were completed using four scenes, two front ends, and three input percentages. From the reproduction of the pipeline alone, our SIFT model closely matches the reference report, Meza \etal, at 27.59 vs.\ 27.71 dB. Generally, it was found that SIFT outperforms the learned front end within 50--100\% of the input data. When input data drops to 10\%, the results begin to degrade with a handful of different reasons and outcomes. With the Garden example, we see that SP+LG folds on itself, confidently placing cameras in incorrect locations (Fig.~\ref{fig:teaser}), while Phone-easy has SIFT register 8 of 15 views, resulting in the learned front end winning. 
+
+In summary, our contributions are:
+\begin{itemize}
+  \item a reproduction of the Meza \etal Garden baseline;
+  \item a view-count ablation of SIFT and SuperPoint+LightGlue; and
+  \item an analysis of two distinct sparse-view failure modes.
+\end{itemize}   
+
+    

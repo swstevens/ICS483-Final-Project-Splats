@@ -1405,3 +1405,99 @@ The SSIM swap to torchmetrics is dropped; simple_trainer keeps `fused_ssim` unch
 **How I checked it:** Diagram not yet compiled (Overleaf); explanation checked against the code.
 
 **Outcome:** I'll paste the diagram into the report and adapt it.
+
+## [2026-12-14 — PSNR plot]
+
+**Context:** Report Experiments, main figure.
+
+**Prompt/request:** Show the code for the PSNR-vs-fraction plot.
+
+**What Claude did:** Wrote matplotlib code (shown in chat, for my notebook): 2x2 small multiples from results/all_runs.csv, one line per front end with colour + marker, labels on the two failure points. Palette checked with the dataviz skill's validator (passes; contrast warning covered by markers + legend + main table). Rendered it once to check the layout, which also wrote report/figures/psnr_vs_fraction.pdf.
+
+**How I checked it:** Viewed the rendered PNG; values match all_runs.csv.
+
+**Outcome:** Pending; I'll add the code to my notebook.
+
+## [2026-12-14 — experiments section guidance]
+
+**Context:** Report Experiments section (Setup, Reproduction, Front end vs views, Pose accuracy) and planning.
+
+**Prompt/request:** Three-day plan for report + 5-8 min presentation (presentation Thu 12/17, report due 12/18, no late submissions after 12/19); built an updated checkpoint ZIP; what to say in each Experiments subsection; explanations of PSNR/SSIM/LPIPS and decibels; which Meza numbers are mine; fixing a nested figure block; subsection labels.
+
+**What Claude did:** Proposed day-by-day plans (report complete before slides; safety copy by Thursday) and a short slide outline with a live viewer demo plus a recorded backup. Built checkpoint_submission.zip (results CSVs, results.md, proposal, two render strips) and wrote a suggested submission comment. Gave per-subsection content lists with numbers from all_runs.csv and results.md, plus sentence frames (structure only; the prose is mine). Explained the metrics and dB. Checked that PSNR, SSIM and LPIPS pick the same winner in 11 of 12 scene/fraction cases (phone_medium 50% is the exception, a tie). Supplied the corrected figure block (AI-written LaTeX fix) and \label lines for the Experiments subsections.
+
+**How I checked it:** Numbers checked against results/all_runs.csv; metric-agreement check run on the CSV.
+
+**Outcome:** Writing the Experiments subsections myself from these notes.
+
+## [2026-12-14 — alignment error detail]
+
+**Context:** Experiments, pose accuracy subsection.
+
+**Prompt/request:** More detail on the alignment-error comparison.
+
+**What Claude did:** Explained what alignment error measures and its scale. While checking, found that all references are SIFT-based and that SP+LG's alignment error at 100% equals the reference's SIFT-vs-learned disagreement (0.030 vs 0.029%, 0.086 vs 0.087%, 0.036 vs 0.045%), so the metric (and the test poses) partly favour SIFT. Added this caveat to docs/results.md and suggested reframing.
+
+**How I checked it:** Compared agreement.json with all_runs.csv by script.
+
+**Outcome:** Pending; affects how I word the pose-accuracy subsection.
+
+## [2026-12-15 19:40]
+
+**Context:** Proofreading my full report draft (Overleaf export v3).
+
+**Prompt/request:** Scan for correctness and syntax, and for completeness against the rubric; show changes without making them. Earlier today: outlines for Related Work and the Conclusion, and review of my drafts of the Conclusion and Failure modes.
+
+**What Claude did:** Listed typo, LaTeX and factual corrections plus rubric gaps in chat; edited nothing in the report. Recomputed the garden 10% fold from the SfM models: 99/136 pairs holds, but the 8 rotated cameras are a group of 6 (~46 deg) and a pair (~43 deg), not one rigid group as Claude had told me. Checked Meza et al.'s garden numbers through a web-fetch subagent (arXiv HTML v2): 27.71 / 27.62 / 27.58 hold, but SP+LG is not their best learned combination on garden (DISK+LG reaches 27.75), as Claude had suggested. Supplied the BibTeX entry for Cai et al. 2023.
+
+**How I checked it:** Not yet checked. References, labels and citation keys were checked by script; the draft was not compiled locally.
+
+**Outcome:** Pending; I'll apply the corrections in Overleaf.
+
+## [2026-12-15 — syntax pass on the report]
+
+**Context:** My full report draft, Overleaf export v3(1), after I made the factual corrections.
+
+**Prompt/request:** Apply the syntax/LaTeX fixes for me, and add the missing diagram.
+
+**What Claude did:** Edited a copy of the draft: typos, grammar, scene-name and "we/our" consistency, approximate signs, ranges, quotes, citations, and section labels/references. Some sentences were lightly reworded for grammar (mainly the Methods front-end and gsplat sentences and the fold sentence), and the two Garden repeat-run sentences were moved ahead of the Phone-easy ones. Removed the "TODO" markers from captions, which leaves AI-written caption text for the teaser, scene table, concepts table, main table, failure figure and pipeline figure. Added the AI-written TikZ pipeline diagram to Methods. Saved as report/ICS_483_Final_Report_v4.zip.
+
+**How I checked it:** Brace balance checked by script only; the PDF was not built locally. I'll compile and review it in Overleaf.
+
+**Outcome:** Pending my review.
+
+## [2026-12-15 — fold camera plot]
+
+**Context:** Failure-modes figure in the report.
+
+**Prompt/request:** The camera diagram was missing.
+
+**What Claude did:** Found that results/garden_frac010_cameras.png was an empty plot (axes only), which Claude had copied into the report without checking. Re-ran the analysis from my notebook cell on the saved SfM models with an AI-written restyle (column width, marker shapes, legend, 5-60 and >60 degree classes as before) and replaced the PNG in results/ and report/figures/. Updated sub-caption (a) in the v4 ZIP.
+
+**How I checked it:** Claude viewed the rendered plot; the counts (SIFT 17 correct; SP+LG 7 correct, 8 at 43-46 degrees, 2 at ~110 degrees) match the separate pairwise check.
+
+**Outcome:** Pending my review in Overleaf.
+
+## [2026-12-15 19:44]
+
+**Context:** Report, pose accuracy and views sections.
+
+**Prompt/request:** More explanation of the SIFT-reference bias, then checks of my own sentences on the bias and on who wins at 10% views.
+
+**What Claude did:** Explained why a SIFT-built reference favors SIFT, gave sentence frames, and proofread my drafts. Suggested "agreement with SIFT" in place of "SIFT's errors", "median" difference, one closing sentence, and typo/unit fixes.
+
+**How I checked it:** Numbers compared with the results tables and the reference-agreement check already recorded in docs/results.md.
+
+**Outcome:** I wrote the drafts from the frames; final wording is pending in Overleaf.
+
+## [2026-12-15 19:46]
+
+**Context:** Starting the final presentation (Thu 12/17, 5-8 min).
+
+**Prompt/request:** Help me start on the slides.
+
+**What Claude did:** Checked the presentation rubric and which figures, checkpoints and fly-through videos exist, then gave a seven-slide outline with timings and a demo plan. Wrote no slides.
+
+**How I checked it:** Not yet checked.
+
+**Outcome:** Pending; I am making the slides myself.

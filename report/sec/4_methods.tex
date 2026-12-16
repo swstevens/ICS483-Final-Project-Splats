@@ -4,6 +4,7 @@
 % FROM PROPOSAL (docs/proposal.pdf): Section 2 "Proposed Approach" paragraph -> Methods intro (past tense).
 %   nerfstudio was planned as a comparator but not used -> move to "alternatives considered" with one sentence why.
 %   Proposal Table 1 -> tables/pipeline_concepts.tex (covers the "course concepts" rubric points).
+\input{fig/pipeline}
 \input{tables/pipeline_concepts}
 % Rubric (18 pts): approach + justification (6), alternatives + course concepts (6), visuals (6).
 %
@@ -32,4 +33,11 @@
 % \subsection{Alternatives considered}
 %   nerfstudio splatfacto \cite{tancik2023nerfstudio}; Mip-Splatting (Meza's back end); sequential vs exhaustive matching;
 %   oracle/reference poses (future work); test-time pose optimization (future work).
-\TODO{Methods}
+
+Using the preprocessed frames and the corresponding training subsets for each run, the images are fed through one of two SfM front ends (SIFT or learned) to create a set of camera poses and a sparse point cloud in its own coordinate system. Since this coordinate system is unique to each model, a similarity transform (Sim(3)) is used to align the coordinate system to the reference. Then, the test cameras are inserted from the reference and used to render the held-out views for evaluation (Fig.~\ref{fig:pipeline}). Importantly, both front ends feed the same COLMAP mapper (geometric verification with RANSAC~\cite{fischler1981ransac}, triangulation, bundle adjustment) and the same splat trainer, so any difference comes from the front end alone.  
+
+There are two front ends being compared: SIFT~\cite{lowe2004sift} through pycolmap~\cite{schoenberger2016sfm} and SuperPoint+LightGlue (SP+LG)~\cite{detone2018superpoint,lindenberger2023lightglue} through hloc~\cite{sarlin2019hloc}. They use up to 8192 and 4096 keypoints, respectively, with 1600\,px extraction and exhaustive pairs (every image matched with every other). We use SIFT since it is the same baseline that Meza \etal use. SP+LG is a strong learned combination from that study on Garden, so it was chosen as the learned front end. For both cases, the keypoint counts are the standard presets. Tab.~\ref{tab:concepts} summarizes the two front ends. 
+
+The aligned poses, point cloud, and training images from the SfM step are then fed into gsplat~\cite{ye2024gsplat} (3DGS). gsplat is an open-source library for CUDA-accelerated rasterization of Gaussians with Python bindings. For this experiment, Gaussians are initialized from the SfM point cloud, and are trained through 30k iterations, gsplat's default max\_steps. Because every run is scored on an identical held-out set of views, the comparison and quality scores are consistent. 
+
+Some alternatives were considered for the project, but eventually dismissed. Among them was nerfstudio splatfacto~\cite{tancik2023nerfstudio}. This was dropped largely due to time, but also tightens the comparison between the two front ends we focus on in the paper. Mip-Splatting is used by Meza \etal~\cite{meza2026benchmarking}, but standard 3DGS via gsplat was chosen for ease of implementation using official public libraries. Feed-forward pose models were also considered out of scope for this project because they fully replace SfM, so they do not fit into the front-end comparison goal of this project. 

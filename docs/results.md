@@ -232,6 +232,11 @@ Shift-corrected PSNR over all runs (`results/shift_corrected_psnr.csv`; 10 px bo
 - **Don't compare PSNR across scenes** (different resolution and content).
 - **No oracle-pose control:** at 10%, "too few views" and "bad poses" are not separated.
 - Unexplained SP+LG gap vs Meza (§4).
+- **Reference bias (found 2026-12-14):** every reference is SIFT-based (garden: the dataset's COLMAP model;
+  phone: `reference/sift/model`). SP+LG's alignment error at 100% matches the reference's own SIFT-vs-learned
+  disagreement almost exactly (easy 0.030 vs 0.029%; medium 0.086 vs 0.087%; hard 0.036 vs 0.045%).
+  So alignment error partly measures *agreement with a SIFT reference*, and the test poses favour SIFT the same way
+  (relevant to the shift diagnostic, §5.5). Reprojection error does not depend on the reference.
 
 ---
 
