@@ -1501,3 +1501,27 @@ The SSIM swap to torchmetrics is dropped; simple_trainer keeps `fused_ssim` unch
 **How I checked it:** Not yet checked.
 
 **Outcome:** Pending; I am making the slides myself.
+
+## [2026-12-15 19:51]
+
+**Context:** Presentation slides; syncing the report into the repo.
+
+**Prompt/request:** Create a slide deck I can use as a reference for my own, and unpack the newest Overleaf ZIP into the repository so I can commit.
+
+**What Claude did:** Wrote a full draft deck (AI-written: 9 slides, 2 backup slides, speaker notes, a redrawn PSNR chart) from my report's results. Copied the newest Overleaf export into report/ unchanged.
+
+**How I checked it:** Claude checked the slide layout in a local preview and took the numbers from the report tables and docs/results.md. Not yet checked by me.
+
+**Outcome:** Reference draft; I plan to make my own version from it. Demo recording still to be added.
+
+## [2026-12-15 21:15]
+
+**Context:** Report tables overflowing the two-column layout.
+
+**Prompt/request:** Fix the tables that overflow.
+
+**What Claude did:** Edited formatting in report/tables/scenes.tex (shorter header and source names, split sizes explained in the caption) and report/tables/pipeline_concepts.tex (wrapped, left-aligned columns), and loaded the array package in main.tex. No data values changed.
+
+**How I checked it:** Not compiled locally; to be checked in Overleaf.
+
+**Outcome:** Pending.

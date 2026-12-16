@@ -1,16 +1,16 @@
 % Facts from data/splits/*, configs/scenes/*.yaml and the renders (2026-12-12).
 \begin{table}[t]
 \centering\footnotesize\setlength{\tabcolsep}{3pt}
-\begin{tabular}{lllrrr}
+\begin{tabular}{lllrr}
 \toprule
-Scene & Source & Train res. & Train (100/50/10\%) & Test \\
+Scene & Source & Train res. & Train images & Test \\
 \midrule
 Garden       & Mip-NeRF 360 & $1297{\times}840$ & 161 / 81 / 17 & 24 \\
-Phone-easy   & iPhone 13, outdoor & $960{\times}540$ & 143 / 72 / 15 & 21 \\
-Phone-medium & iPhone 13, garage  & $960{\times}540$ & 148 / 74 / 15 & 22 \\
-Phone-hard   & iPhone 13, bedroom & $960{\times}540$ & 147 / 74 / 15 & 21 \\
+Phone-easy   & iPhone, outdoor & $960{\times}540$ & 143 / 72 / 15 & 21 \\
+Phone-medium & iPhone, garage  & $960{\times}540$ & 148 / 74 / 15 & 22 \\
+Phone-hard   & iPhone, bedroom & $960{\times}540$ & 147 / 74 / 15 & 21 \\
 \bottomrule
 \end{tabular}
-\caption{Test = every 8th image; training subsets are nested, evenly spaced strides of the remaining images.}
+\caption{Train images are listed for the 100/50/10\% subsets. Test = every 8th image; training subsets are nested, evenly spaced strides of the remaining images.}
 \label{tab:scenes}
 \end{table}

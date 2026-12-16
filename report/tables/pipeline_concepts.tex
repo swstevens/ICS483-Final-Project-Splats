@@ -2,16 +2,16 @@
 % disclose its reuse in ai-use.md / the submission. Keypoint row merged in from tables/frontends.tex (now unused).
 \begin{table}[t]
 \centering\footnotesize\setlength{\tabcolsep}{3pt}
-\begin{tabular}{p{0.2\linewidth}p{0.22\linewidth}p{0.22\linewidth}p{0.24\linewidth}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.23\linewidth}>{\raggedright\arraybackslash}p{0.23\linewidth}>{\raggedright\arraybackslash}p{0.23\linewidth}}
 \toprule
 Stage & Classical (SIFT + COLMAP) & Learned (SuperPoint + LightGlue) & Course concept \\
 \midrule
 Keypoint detection & DoG scale-space extrema & Learned corner detector & Corner detection, scale space \\
 Max.\ keypoints & 8192 (1600 px) & 4096 (1600 px) & -- \\
 Description & SIFT gradient histograms & Learned descriptors & Feature descriptors \\
-Matching & Nearest neighbour + ratio test & Attention-based matcher & Feature matching \\
-Geometric verification & \multicolumn{2}{l}{RANSAC on fundamental/essential matrix (shared)} & RANSAC, epipolar geometry \\
-Poses + 3D points & \multicolumn{2}{l}{Triangulation, bundle adjustment (shared)} & Structure from motion \\
+Matching & Nearest neighbor + ratio test & Attention-based matcher & Feature matching \\
+Geometric verification & \multicolumn{2}{>{\raggedright\arraybackslash}p{0.48\linewidth}}{RANSAC on fundamental/essential matrix (shared)} & RANSAC, epipolar geometry \\
+Poses + 3D points & \multicolumn{2}{>{\raggedright\arraybackslash}p{0.48\linewidth}}{Triangulation, bundle adjustment (shared)} & Structure from motion \\
 \bottomrule
 \end{tabular}
 \caption{Both front ends share the geometric stages and differ only in detection, description and matching.}
