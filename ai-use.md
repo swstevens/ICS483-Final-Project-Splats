@@ -1452,7 +1452,7 @@ The SSIM swap to torchmetrics is dropped; simple_trainer keeps `fused_ssim` unch
 
 **How I checked it:** Not yet checked. References, labels and citation keys were checked by script; the draft was not compiled locally.
 
-**Outcome:** Pending; I'll apply the corrections in Overleaf.
+**Outcome:** I applied the factual corrections myself in Overleaf.
 
 ## [2026-12-15 — syntax pass on the report]
 
@@ -1476,7 +1476,7 @@ The SSIM swap to torchmetrics is dropped; simple_trainer keeps `fused_ssim` unch
 
 **How I checked it:** Claude viewed the rendered plot; the counts (SIFT 17 correct; SP+LG 7 correct, 8 at 43-46 degrees, 2 at ~110 degrees) match the separate pairwise check.
 
-**Outcome:** Pending my review in Overleaf.
+**Outcome:** Used: the redrawn plot is in the final report.
 
 ## [2026-12-15 19:44]
 
@@ -1522,6 +1522,66 @@ The SSIM swap to torchmetrics is dropped; simple_trainer keeps `fused_ssim` unch
 
 **What Claude did:** Edited formatting in report/tables/scenes.tex (shorter header and source names, split sizes explained in the caption) and report/tables/pipeline_concepts.tex (wrapped, left-aligned columns), and loaded the array package in main.tex. No data values changed.
 
-**How I checked it:** Not compiled locally; to be checked in Overleaf.
+**How I checked it:** I confirmed the tables look right after the change.
 
-**Outcome:** Pending.
+**Outcome:** Used as-is.
+
+## [2026-12-16 11:27]
+
+**Context:** Presentation script and demo setup.
+
+**Prompt/request:** The viewer command for recording the demo, and a script that follows the slides, saved as a doc.
+
+**What Claude did:** Confirmed the gsplat viewer loads the Phone-easy SIFT 10% model on the laptop, and wrote a full spoken script (AI-written) for the nine slides plus two likely questions.
+
+**How I checked it:** Not yet checked; numbers come from the report.
+
+**Outcome:** Pending; to be adjusted to my own wording and to the recording.
+
+## [2026-12-16 13:13]
+
+**Context:** Final checks before the presentation: evaluation bias, scope, and the demo video.
+
+**Prompt/request:** Whether to retrain SP+LG because the reference poses come from SIFT; whether to expand the pipeline; how long each part of the demo video should be; whether checkpoints are tracked in git; how to use the viewer.
+
+**What Claude did:** Explained that the bias is in the scoring rather than the training, so retraining would not remove it, and listed which findings it could affect (dense-view leads and the small 10% gaps on Phone-medium/hard, not the two main failure modes). Advised against new experiments. Suggested timings for the demo (about 60 s). Confirmed no checkpoints are in git or its history. Listed the viewer controls and its keyframe and video export options. No report text or project code changed.
+
+**How I checked it:** Claude read the controls from the installed viser/nerfview source and checked git directly; the video export was not tested at this point.
+
+**Outcome:** Kept the experiments as they are, with no retraining. I am recording the demo myself using the viewer's keyframes.
+
+## [2026-12-16 13:14]
+
+**Context:** Presentation, pipeline slide.
+
+**Prompt/request:** A fuller explanation of the pipeline steps, with cuts elsewhere to make room.
+
+**What Claude did:** Rewrote the slide 3 script as a step-by-step explanation (AI-written, keeping some of my edits), cut one sentence from slide 4, updated the timings, and added an "Align" box to the pipeline slide.
+
+**How I checked it:** Not yet checked.
+
+**Outcome:** I had already reworded other parts of the script myself; final wording is mine to settle in rehearsal.
+
+## [2026-12-16 13:16]
+
+**Context:** Presentation script length.
+
+**Prompt/request:** Aim for 6:30.
+
+**What Claude did:** Counted the words per slide to get realistic timings, then proposed cuts of about 60 words as suggestions in the script doc, plus two wording fixes and one correction (structure from motion recovers the extrinsics by matching points, not the other way around).
+
+**How I checked it:** Timing is estimated at 130 words per minute; not yet rehearsed.
+
+**Outcome:** Pending; I accept or reject each suggestion in the doc.
+
+## [2026-12-16 13:56]
+
+**Context:** Demo video for the presentation.
+
+**Prompt/request:** Help exporting fly-through videos, reuse one camera path across scenes, then join the clips and put them in the slides.
+
+**What Claude did:** Diagnosed a nerfview crash with exactly two keyframes. Wrote a small path-conversion script (AI-written, kept outside the repo) so a path saved in the SIFT scene works in the other Phone-easy scenes; the first version had a 10x position-scale error, which I noticed in the viewer and Claude then corrected. Joined, trimmed, labelled and compressed my three exports with ffmpeg, and updated the demo and takeaways slides.
+
+**How I checked it:** I viewed the paths and exports in the viewer. Claude checked sampled frames of the joined video.
+
+**Outcome:** I recorded the fly-throughs myself; the joined clips still have to be added to the deck.
