@@ -63,13 +63,3 @@ uv run splatbench sfm <scene> --frontend sift --fraction 0.5
 uv run splatbench train <scene> --frontend sift --fraction 0.5
 uv run splatbench evaluate <scene> --frontend sift --fraction 0.5
 ```
-
-All commands are stubs for now.
-
-## Open decisions
-
-- How to get poses for held-out test views (see `src/splatbench/eval/test_poses.py`).
-- LPIPS backbone (alex vs. vgg) and downscale factor: match Meza et al. [1].
-- Sequential vs. exhaustive matching for casual videos.
-
-See `docs/references.md` for papers.

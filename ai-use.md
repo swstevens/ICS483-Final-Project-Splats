@@ -1585,3 +1585,15 @@ The SSIM swap to torchmetrics is dropped; simple_trainer keeps `fused_ssim` unch
 **How I checked it:** I viewed the paths and exports in the viewer. Claude checked sampled frames of the joined video.
 
 **Outcome:** I recorded the fly-throughs myself; the joined clips still have to be added to the deck.
+
+## [2026-12-16 13:59]
+
+**Context:** Final submission package.
+
+**Prompt/request:** Prepare the supplementary ZIP; check the newest report PDF; remove the outdated parts of the README.
+
+**What Claude did:** Built the ZIP from the tracked code, configs, results and the two demo videos, with a short AI-written CONTENTS.txt. Checked the report PDF and listed three small wording fixes. Deleted the "All commands are stubs" line and the "Open decisions" section from the README.
+
+**How I checked it:** Claude ran an integrity check on the ZIP.
+
+**Outcome:** I am submitting the report PDF as it is, without the three wording fixes.
